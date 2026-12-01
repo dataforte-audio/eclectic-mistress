@@ -62,22 +62,27 @@ int main(int argc, char **argv)
   check(p->activate(p, 48000, 32, 1024), "activate @48k");
   check(p->start_processing(p), "start_processing");
 
-  static float in[1024], out[1024];
+  static float in[1024], outL[1024], outR[1024];
   for (int i = 0; i < 1024; ++i)
     in[i] = 0.3f * sinf(2.0f * 3.14159265f * 440.0f * i / 48000.0f);
-  float *inp[1] = { in }, *outp[1] = { out };
-  clap_audio_buffer_t ain = { inp, NULL, 1, 0, 0 }, aout = { outp, NULL, 1, 0, 0 };
+  float *inp[1] = { in }, *outp[2] = { outL, outR };
+  clap_audio_buffer_t ain = { inp, NULL, 1, 0, 0 }, aout = { outp, NULL, 2, 0, 0 };
   clap_input_events_t ievs = { NULL, in_size, in_get };
   clap_output_events_t oevs = { NULL, out_push };
   clap_process_t proc = { 0, 1024, NULL, &ain, &aout, 1, 1, &ievs, &oevs };
-  double acc = 0;
+  double acc = 0, accR = 0;
   int finite = 1;
   for (int b = 0; b < 20; ++b) {
     p->process(p, &proc);
-    for (int i = 0; i < 1024; ++i) { finite &= isfinite(out[i]); acc += (double)out[i] * out[i]; }
+    for (int i = 0; i < 1024; ++i) {
+      finite &= isfinite(outL[i]) && isfinite(outR[i]);
+      acc  += (double)outL[i] * outL[i];
+      accR += (double)outR[i] * outR[i];
+    }
   }
-  snprintf(msg, sizeof msg, "process: finite output, rms %.3f", sqrt(acc / (20 * 1024)));
-  check(finite && acc > 0, msg);
+  snprintf(msg, sizeof msg, "process: finite stereo output, rms %.3f / %.3f",
+           sqrt(acc / (20 * 1024)), sqrt(accR / (20 * 1024)));
+  check(finite && acc > 0 && accR > 0, msg);
 
   const clap_plugin_params_t *params = p->get_extension(p, CLAP_EXT_PARAMS);
   if (params) {

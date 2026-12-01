@@ -31,11 +31,12 @@ struct _LV2_Descriptor {
   void *reserved;
 };
 
-/* DPF port layout: audio in, audio out, parameters, lv2:enabled */
-enum { RATE, RANGE, COLOR, MIX, MATRIX, MODEL, VOLUME, NCTRL };
+/* DPF port layout: audio in, audio out L/R, parameters, lv2:enabled */
+enum { RATE, RANGE, COLOR, MIX, MATRIX, MODEL, VOLUME, STEREO, NCTRL };
 #define P_IN      0
 #define P_OUT     1
-#define P_CTRL0   2
+#define P_OUT_R   2
+#define P_CTRL0   3
 #define P_ENABLED (P_CTRL0 + NCTRL)
 
 /* model constants (must match src/eclecticmistress.dsp) */
@@ -53,7 +54,7 @@ static int failures = 0;
 static const LV2_Descriptor *desc;
 static float ctrl[NCTRL];
 static float enabled = 1.0f;
-static float in[BLOCK], out[BLOCK];
+static float in[BLOCK], out[BLOCK], outR[BLOCK];
 
 static void
 check(int ok, const char *msg)
@@ -68,7 +69,7 @@ defaults(void)
 {
   ctrl[RATE] = 1.0f; ctrl[RANGE] = 9.2f; ctrl[COLOR] = 6.0f;
   ctrl[MIX] = 100.0f; ctrl[MATRIX] = 0.0f;
-  ctrl[MODEL] = 0.0f; ctrl[VOLUME] = 0.0f;
+  ctrl[MODEL] = 0.0f; ctrl[VOLUME] = 0.0f; ctrl[STEREO] = 0.0f;
 }
 
 static LV2_Handle
@@ -83,6 +84,7 @@ open_plugin(double sr)
   enabled = 1.0f;
   desc->connect_port(h, P_ENABLED, &enabled);
   desc->connect_port(h, P_OUT, out);
+  desc->connect_port(h, P_OUT_R, outR);
   desc->connect_port(h, P_IN, in);
   desc->activate(h);
   return h;
@@ -115,6 +117,15 @@ sine_rms(LV2_Handle h, double sr, double freq, double amp, double secs,
   }
   for (int i = 0; i < BLOCK; ++i)
     acc += (double)out[i] * out[i];
+  return sqrt(acc / BLOCK);
+}
+
+static double
+last_rms(const float* buf)
+{
+  double acc = 0;
+  for (int i = 0; i < BLOCK; ++i)
+    acc += (double)buf[i] * buf[i];
   return sqrt(acc / BLOCK);
 }
 
@@ -275,6 +286,41 @@ main(int argc, char **argv)
   defaults();
   h = open_plugin(SR);
 
+  /* --- stereo outputs ------------------------------------------------ */
+  defaults();
+  sine_rms(h, SR, 1000, 0.2, 1.0, &fin);
+  double diffLR = 0;
+  for (int i = 0; i < BLOCK; ++i)
+    diffLR = fmax(diffLR, fabs((double)out[i] - outR[i]));
+  check(fin && diffLR < 1e-6, "STEREO mono: both outputs identical");
+
+  defaults();
+  ctrl[STEREO] = 1;          // split: flanged left, raw inverted right
+  ctrl[MATRIX] = 1; ctrl[COLOR] = 0;
+  sine_rms(h, SR, 1000, 0.2, 1.0, &fin);
+  double diffSplit = 0;
+  for (int i = 0; i < BLOCK; ++i)
+    diffSplit = fmax(diffSplit, fabs((double)outR[i] + in[i]));
+  check(fin && diffSplit < 1e-6, "STEREO split: right = -input");
+
+  defaults();
+  ctrl[STEREO] = 2;          // wide: dry+wet / dry-wet
+  ctrl[MATRIX] = 1; ctrl[COLOR] = 0;
+  sine_rms(h, SR, 1000, 0.2, 1.0, &fin);
+  double rl = last_rms(out), rr = last_rms(outR);
+  check(fin && rl > 0.005 && rr > 0.005 && fabs(rl - rr) > 0.005,
+        "STEREO wide: left and right differ");
+
+  defaults();
+  ctrl[MODEL] = 4; ctrl[STEREO] = 2; ctrl[RATE] = 4; ctrl[RANGE] = 2;
+  ctrl[COLOR] = 0; ctrl[MIX] = 60;
+  sine_rms(h, SR, 1000, 0.2, 2.0, &fin);
+  rl = last_rms(out); rr = last_rms(outR);
+  check(fin && rl > 0.005 && rr > 0.005 && fabs(rl - rr) > 0.002,
+        "STEREO wide, modern chorus: left and right differ");
+
+  defaults();
+
   /* --- extremes: max everything, each model ------------------------- */
   for (int m = 0; m < 5; ++m) {
     for (int mode = 0; mode < 2; ++mode) {
@@ -345,6 +391,7 @@ main(int argc, char **argv)
       ctrl[MATRIX] = rand() % 2;
       ctrl[MODEL] = rand() % 5;
       ctrl[VOLUME] = (rand() % 13) - 12;   // -12 .. 0 dB
+      ctrl[STEREO] = rand() % 3;
     }
     for (int i = 0; i < BLOCK; ++i)
       in[i] = (rand() % 2001 / 1000.0f - 1.0f) * 0.8f;

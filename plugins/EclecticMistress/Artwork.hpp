@@ -52,7 +52,7 @@ struct Control {
 
 // parameter indices (mirrors DistrhoPluginInfo.h)
 enum { P_RATE, P_RANGE, P_COLOR, P_MIX, P_MATRIX, P_MODEL, P_VOLUME,
-       P_BYPASS, P_COUNT };
+       P_STEREO, P_BYPASS, P_COUNT };
 
 // Positions are snapped so that every modgui element (centre minus half
 // its film box) lands on a whole CSS pixel (1.25 design units): browsers
@@ -65,7 +65,8 @@ constexpr double MIX_X = 330.0, MIX_Y = 355.0, MIX_R = 14.0;
 constexpr double MODEL_X = 55.0, MODEL_Y = 355.0, MODEL_R = 15.0;
 constexpr double MODEL_RING = 27.0;
 constexpr double LED_X = 190.0, LED_Y = 315.0;
-constexpr double SW_X = 190.0, SW_Y = 17.5;
+constexpr double SW_X = 235.0, SW_Y = 17.5;
+constexpr double ST_X = 110.0, ST_Y = 17.5;
 
 // short model names for the selector scale (the full names are the DPF
 // enumeration labels and the README table)
@@ -81,13 +82,14 @@ constexpr Control kControls[] = {
     { P_VOLUME, kKnob,       KX[3],   KNOB_Y, RING_R, 0, 0, -18, 12 },
     { P_MIX,    kKnob,       MIX_X,   MIX_Y,  20.0,   0, 0,   0, 100 },
     { P_MODEL,  kSelector,   MODEL_X, MODEL_Y, 22.0,  0, 0,   0, 4 },
+    { P_STEREO, kSelector,   ST_X,    ST_Y,   22.0,  0, 0,   0, 2 },
     { P_MATRIX, kToggle,     SW_X,    SW_Y,   0,    170, 18,  0, 1 },
     { P_BYPASS, kFootswitch, FOOT_X,  FOOT_Y, 24.0,   0, 0,   0, 1 },
 };
 constexpr int kNumControls = sizeof(kControls) / sizeof(kControls[0]);
 
 struct State {
-    float value[P_COUNT] = { 1.0f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+    float value[P_COUNT] = { 1.0f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
 };
 
 // ---- helpers ---------------------------------------------------------
@@ -314,6 +316,37 @@ inline void slide_switch(cairo_t* cr, double cx, double cy, int pos)
     cairo_stroke(cr);
 }
 
+// Three-position miniature slide switch (thumb left / centre / right).
+inline void slide_switch3(cairo_t* cr, double cx, double cy, int pos)
+{
+    const double w = 34, h = 11;
+    cairo_new_path(cr);
+    rounded_rect(cr, cx - w / 2, cy - h / 2, w, h, 3, 3, 3, 3);
+    cairo_set_source_rgb(cr, 0.12, 0.12, 0.12);
+    cairo_fill_preserve(cr);
+    cairo_set_source_rgba(cr, 1, 1, 1, 0.35);
+    cairo_set_line_width(cr, 0.8);
+    cairo_stroke(cr);
+    // three detents
+    cairo_set_source_rgba(cr, 1, 1, 1, 0.22);
+    cairo_set_line_width(cr, 0.8);
+    for (int i = 0; i < 3; ++i) {
+        const double lx = cx - 11 + i * 11;
+        cairo_move_to(cr, lx, cy - h / 2 + 2);
+        cairo_line_to(cr, lx, cy + h / 2 - 2);
+    }
+    cairo_stroke(cr);
+    const double tw = 9, th = 9;
+    const double tx = cx - w / 2 + 2 + pos * ((w - tw - 4) / 2.0);
+    cairo_pattern_t* g = cairo_pattern_create_linear(tx, cy - th / 2, tx, cy + th / 2);
+    cairo_pattern_add_color_stop_rgb(g, 0, 0.95, 0.95, 0.93);
+    cairo_pattern_add_color_stop_rgb(g, 1, 0.55, 0.55, 0.53);
+    rounded_rect(cr, tx, cy - th / 2, tw, th, 2, 2, 2, 2);
+    cairo_set_source(cr, g);
+    cairo_fill(cr);
+    cairo_pattern_destroy(g);
+}
+
 inline void footswitch(cairo_t* cr, double cx, double cy)
 {
     // hex nut
@@ -433,6 +466,7 @@ enum Layer {
     kLayerSwitch   = 1 << 3,   // FLANGE / FILTER MATRIX slide switch
     kLayerLed      = 1 << 4,
     kLayerModel    = 1 << 5,   // MODEL selector knob
+    kLayerStereo   = 1 << 6,   // MONO / SPLIT / WIDE selector
     kLayerAll      = 0xff
 };
 
@@ -469,8 +503,11 @@ inline void draw(cairo_t* cr, const State& s, unsigned layers = kLayerAll)
         cairo_stroke(cr);
 
         // jack / switch legends along the top edge
-        text(cr, "OUT", 50, 21, 9.5, kInk);
-        text(cr, "IN", 330, 21, 9.5, kInk);
+        text(cr, "OUT", 26, 21, 9.5, kInk);
+        text(cr, "IN", 354, 21, 9.5, kInk, kRight);
+        text(cr, "MONO", ST_X - 32, 33, 7.5, kInk, kRight);
+        text(cr, "SPLIT", ST_X, 33, 7.5, kInk);
+        text(cr, "WIDE", ST_X + 32, 33, 7.5, kInk, kLeft);
         text(cr, "FLANGE", SW_X - 20, 21, 9.5, kInk, kRight);
         text(cr, "FILTER MATRIX", SW_X + 20, 21, 9.5, kInk, kLeft);
 
@@ -554,6 +591,9 @@ inline void draw(cairo_t* cr, const State& s, unsigned layers = kLayerAll)
 
     if (layers & kLayerModel)
         black_knob(cr, MODEL_X, MODEL_Y, MODEL_R, norm(s, P_MODEL));
+
+    if (layers & kLayerStereo)
+        slide_switch3(cr, ST_X, ST_Y, static_cast<int>(std::lround(s.value[P_STEREO])));
 
     if (layers & kLayerLed)
         led(cr, LED_X, LED_Y, s.value[P_BYPASS] < 0.5f);

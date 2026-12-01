@@ -76,7 +76,8 @@ ttl: plugin $(TTL_GEN)
 	# original "in"/"out" (pedalboards store connections by symbol)
 	# -i.bak works with both GNU sed (Linux) and BSD sed (macOS)
 	sed -i.bak -e 's/lv2:symbol "lv2_in"/lv2:symbol "in"/' \
-	           -e 's/lv2:symbol "lv2_out"/lv2:symbol "out"/' $(BUNDLE)/$(PLUG)_dsp.ttl
+	           -e 's/lv2:symbol "lv2_out"/lv2:symbol "out"/' \
+	           -e 's/lv2:symbol "lv2_out_r"/lv2:symbol "out_r"/' $(BUNDLE)/$(PLUG)_dsp.ttl
 	rm -f $(BUNDLE)/$(PLUG)_dsp.ttl.bak
 	rm -rf $(BUNDLE)/modgui
 	cp -r modgui $(BUNDLE)/modgui
@@ -123,44 +124,45 @@ test: ttl
 	build/em_test $(CURDIR)/$(BUNDLE)/$(PLUG)_dsp.so
 
 # Drives the real UI under Xvfb with XTest: host->UI values, knob drags,
-# wheel, double-click reset, model selector, switch and footswitch clicks,
-# resizing. Ports: rate 2, range 3, color 4, mix 5, matrix 6, model 7,
-# volume 8, lv2_enabled 9.
+# wheel, double-click reset, model/stereo selectors, switch and footswitch
+# clicks, resizing. Ports: rate 3, range 4, color 5, mix 6, matrix 7,
+# model 8, volume 9, stereo 10, lv2_enabled 11.
 UI_SHOTS ?= build/ui-shots
 test-ui: ttl
 	mkdir -p build $(UI_SHOTS)
 	$(CC) -O2 -o build/ui_test tests/ui_test.c -ldl -lm -lX11 -lXtst
 	xvfb-run -a -s "-screen 0 1600x1600x24" build/ui_test \
 	  $(CURDIR)/$(BUNDLE)/$(PLUG)_ui.so http://dataforte.net/plugins/$(PLUG) \
-	  $(CURDIR)/$(BUNDLE)/ 380x440 portmap:lv2_enabled=9 \
+	  $(CURDIR)/$(BUNDLE)/ 380x440 portmap:lv2_enabled=11 \
 	  size:380x440 shot:$(UI_SHOTS)/default.png \
-	  set:2=5 set:6=1 set:9=0 shot:$(UI_SHOTS)/host-values.png \
-	  drag:62.5,95,-50 expect:2\>7 \
-	  wheel:232.5,95,5 expect:4\>6.5 \
-	  drag:147.5,95,60 expect:3\<7 dclick:147.5,95 expect:3=9.2 \
-	  click:190,17.5 expect:6=0 \
-	  click:55,355 expect:7=1 \
-	  click:190,360 expect:9=1 \
+	  set:3=5 set:7=1 set:11=0 shot:$(UI_SHOTS)/host-values.png \
+	  drag:62.5,95,-50 expect:3\>7 \
+	  wheel:232.5,95,5 expect:5\>6.5 \
+	  drag:147.5,95,60 expect:4\<7 dclick:147.5,95 expect:4=9.2 \
+	  click:235,17.5 expect:7=0 \
+	  click:110,17.5 expect:10=1 \
+	  click:55,355 expect:8=1 \
+	  click:190,360 expect:11=1 \
 	  resize:760x880 size:760x880 shot:$(UI_SHOTS)/760x880.png \
-	  drag:330,355,50 expect:5\<80 \
+	  drag:330,355,50 expect:6\<80 \
 	  resize:500x300 shot:$(UI_SHOTS)/500x300-letterbox.png \
-	  click:190,360 expect:9=0
+	  click:190,360 expect:11=0
 
 # CLAP: load through the factory, activate, process, list parameters
 test-clap: ttl
 	mkdir -p build
 	$(CC) -O2 -std=c11 -Idpf/distrho/src -o build/clap_check tests/clap_check.c -ldl -lm
-	build/clap_check bin/$(PLUG).clap net.dataforte.$(PLUG) 8
+	build/clap_check bin/$(PLUG).clap net.dataforte.$(PLUG) 9
 
 test-all: test test-clap test-ui test-modgui
 
 # Renders the modgui in headless Chrome at the default values and checks
 # every control against the cairo artwork (needs google-chrome + PIL).
 test-modgui: build/render_modgui
-	build/render_modgui --preview build/modgui-ref.png 1.6 1.0 9.2 6.0 100 0 0 0 0 > /dev/null
+	build/render_modgui --preview build/modgui-ref.png 1.6 1.0 9.2 6.0 100 0 0 0 0 0 > /dev/null
 	python3 tests/modgui_check.py modgui build build/modgui-ref.png \
 	  rate=1.0:0:10 range=9.2:0:10 color=6.0:0:10 mix=100:0:100 \
-	  matrix=0:0:1 model=0:0:4 volume=0:-18:12 led=on
+	  matrix=0:0:1 model=0:0:4 volume=0:-18:12 stereo=0:0:2 led=on
 
 clean:
 	$(MAKE) -C plugins/EclecticMistress clean

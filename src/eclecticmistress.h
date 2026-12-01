@@ -15,6 +15,7 @@ typedef enum
   MATRIX,
   MODEL,
   VOLUME,
+  STEREO,
   EFFECTS_OUTPUT,
   EFFECTS_INPUT,
 } PortIndex;

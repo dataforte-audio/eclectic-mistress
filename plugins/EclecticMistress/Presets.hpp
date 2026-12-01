@@ -5,7 +5,7 @@
  * Edit the JSON and run `make presets`.
  *
  * Parameter order (must match the Parameters enum in
- * DistrhoPluginInfo.h): rate, range, color, mix, matrix, model, volume
+ * DistrhoPluginInfo.h): rate, range, color, mix, matrix, model, volume, stereo
  *
  * Copyright (C) 2026 Dataforte
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -15,27 +15,29 @@
 
 namespace preset_data {
 
-constexpr unsigned kParamCount = 7;
+constexpr unsigned kParamCount = 8;
 
 struct Entry {
     const char* name;
     float value[kParamCount];   // in the DistrhoPluginInfo.h order
 };
 
-constexpr Entry kDefaults = { "Default", { 1.0f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f, 0.0f } };
+constexpr Entry kDefaults = { "Default", { 1.0f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f } };
 
 constexpr Entry kEntries[] = {
-    { "Gilmour - The Wall tour 1980-81 (Comfortably Numb, Run Like Hell)", { 1.0f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f, 0.0f } },
-    { "Gilmour - Animals tour 1977 (Dogs, Pigs)", { 0.3f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f, 0.0f } },
-    { "Andy Summers - De Do Do Do, De Da Da Da / Driven to Tears", { 1.6f, 1.0f, 7.0f, 100.0f, 0.0f, 0.0f, 0.0f } },
-    { "Rotating speaker (Leslie simulation)", { 9.6f, 2.0f, 4.2f, 100.0f, 0.0f, 0.0f, 0.0f } },
-    { "1979 mains - rotating speaker (EHX manual)", { 9.6f, 2.0f, 4.2f, 100.0f, 0.0f, 1.0f, 0.0f } },
-    { "1979 mains - COLOR at maximum (edge of oscillation)", { 1.0f, 9.2f, 10.0f, 100.0f, 0.0f, 1.0f, -6.0f } },
-    { "1981 9 V - slow sweep, long range", { 0.8f, 9.0f, 6.0f, 100.0f, 0.0f, 2.0f, 3.0f } },
-    { "1999 reissue - slow deep sweep", { 0.6f, 9.0f, 7.0f, 100.0f, 0.0f, 3.0f, 2.0f } },
-    { "Modern - chorus only", { 4.0f, 2.0f, 0.0f, 60.0f, 0.0f, 4.0f, 0.0f } },
-    { "Modern - flange + chorus", { 4.0f, 5.0f, 6.0f, 40.0f, 0.0f, 4.0f, 0.0f } },
-    { "Modern - static filter matrix", { 1.5f, 5.0f, 7.0f, 0.0f, 0.0f, 4.0f, 0.0f } },
+    { "Gilmour - The Wall tour 1980-81 (Comfortably Numb, Run Like Hell)", { 1.0f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
+    { "Gilmour - Animals tour 1977 (Dogs, Pigs)", { 0.3f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
+    { "Andy Summers - De Do Do Do, De Da Da Da / Driven to Tears", { 1.6f, 1.0f, 7.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
+    { "Rotating speaker (Leslie simulation)", { 9.6f, 2.0f, 4.2f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f } },
+    { "1979 mains - rotating speaker (EHX manual)", { 9.6f, 2.0f, 4.2f, 100.0f, 0.0f, 1.0f, 0.0f, 0.0f } },
+    { "1979 mains - COLOR at maximum (edge of oscillation)", { 1.0f, 9.2f, 10.0f, 100.0f, 0.0f, 1.0f, -6.0f, 0.0f } },
+    { "1981 9 V - slow sweep, long range", { 0.8f, 9.0f, 6.0f, 100.0f, 0.0f, 2.0f, 3.0f, 0.0f } },
+    { "1999 reissue - slow deep sweep", { 0.6f, 9.0f, 7.0f, 100.0f, 0.0f, 3.0f, 2.0f, 0.0f } },
+    { "Modern - chorus only", { 4.0f, 2.0f, 0.0f, 60.0f, 0.0f, 4.0f, 0.0f, 0.0f } },
+    { "Modern - flange + chorus", { 4.0f, 5.0f, 6.0f, 40.0f, 0.0f, 4.0f, 0.0f, 0.0f } },
+    { "Modern - static filter matrix", { 1.5f, 5.0f, 7.0f, 0.0f, 0.0f, 4.0f, 0.0f, 0.0f } },
+    { "1979 mains - split outputs (flanged / direct)", { 1.0f, 9.2f, 6.0f, 100.0f, 0.0f, 1.0f, 0.0f, 1.0f } },
+    { "Modern - wide chorus", { 4.0f, 2.0f, 0.0f, 60.0f, 0.0f, 4.0f, 0.0f, 2.0f } },
 };
 constexpr unsigned kCount = sizeof(kEntries) / sizeof(kEntries[0]);
 

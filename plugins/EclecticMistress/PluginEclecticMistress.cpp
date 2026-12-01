@@ -65,21 +65,30 @@ protected:
                "the 1979 mains-powered big box, the 1981 9 V V6 and the 1999 RD5106A reissue, "
                "plus an original modern flanger/chorus mode. A BBD comb is swept by a triangle "
                "LFO, with COLOR feedback and the Filter Matrix mode. Controls are pot positions "
-               "as on the pedal; MODEL selects the circuit and VOLUME trims the output.";
+               "as on the pedal; MODEL selects the circuit, VOLUME trims the output and STEREO "
+               "routes a mono, split (flanged/direct) or wide (dry +/- wet) pair.";
     }
     const char* getMaker() const override { return "Dataforte"; }
     const char* getHomePage() const override { return "https://github.com/dataforte-audio/eclectic-mistress"; }
     const char* getLicense() const override { return "GPL-2.0-or-later"; }
-    uint32_t getVersion() const override { return d_version(0, 10, 0); }
+    uint32_t getVersion() const override { return d_version(0, 11, 0); }
     int64_t getUniqueId() const override { return d_cconst('D', 'e', 'M', 's'); }
 
     void initAudioPort(const bool input, const uint32_t index, AudioPort& port) override
     {
-        port.groupId = kPortGroupMono;
+        port.groupId = input ? kPortGroupMono : kPortGroupStereo;
         Plugin::initAudioPort(input, index, port);
         // keep the symbols of the pre-DPF plugin: pedalboards store them
-        port.symbol = input ? "in" : "out";
-        port.name   = input ? "In" : "Out";
+        if (input) {
+            port.symbol = "in";
+            port.name   = "In";
+        } else if (index == 0) {
+            port.symbol = "out";
+            port.name   = "Out";
+        } else {
+            port.symbol = "out_r";
+            port.name   = "Out R";
+        }
     }
 
     void initParameter(const uint32_t index, Parameter& p) override
@@ -126,6 +135,13 @@ protected:
             p.ranges.min = -18.0f;
             p.ranges.max = 12.0f;
             p.ranges.def = preset_data::kDefaults.value[kParamVolume];
+            break;
+        case kParamStereo:
+            p.hints |= kParameterIsInteger;
+            p.name = "STEREO"; p.symbol = "stereo";
+            p.ranges.max = 2.0f;
+            p.ranges.def = preset_data::kDefaults.value[kParamStereo];
+            setEnum(p, { "Mono", "Split", "Wide" });
             break;
         case kParamBypass:
             p.initDesignation(kParameterDesignationBypass);
@@ -188,6 +204,7 @@ protected:
 
         const float* const in = inputs[0];
         float* const out = outputs[0];
+        float* const outR = outputs[1];
         if (frames == 0)
             return;
 
@@ -198,13 +215,18 @@ protected:
         if (fading || target == 0.0f)
             std::memcpy(fDry.data(), in, sizeof(float) * frames);
 
-        fDsp->mono_audio(static_cast<int>(frames), const_cast<float*>(in), out, fDsp);
+        // the DSP is a 2-in/2-out class; the pedal is mono in, so the same
+        // input feeds both DSP channels (the DSP averages them)
+        fDsp->stereo_audio(static_cast<int>(frames),
+                           const_cast<float*>(in), const_cast<float*>(in),
+                           out, outR, fDsp);
 
         if (!fading && target == 1.0f)
             return;
         if (!fading)
         {
             std::memcpy(out, fDry.data(), sizeof(float) * frames);
+            std::memcpy(outR, fDry.data(), sizeof(float) * frames);
             return;
         }
         for (uint32_t i = 0; i < frames; ++i)
@@ -213,7 +235,8 @@ protected:
                 fWet = std::min(target, fWet + fFadeStep);
             else if (fWet > target)
                 fWet = std::max(target, fWet - fFadeStep);
-            out[i] = fDry[i] + fWet * (out[i] - fDry[i]);
+            out[i]  = fDry[i] + fWet * (out[i] - fDry[i]);
+            outR[i] = fDry[i] + fWet * (outR[i] - fDry[i]);
         }
     }
 

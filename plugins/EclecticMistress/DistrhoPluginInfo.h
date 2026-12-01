@@ -18,7 +18,7 @@
 #define DISTRHO_PLUGIN_HAS_UI          1
 #define DISTRHO_PLUGIN_IS_RT_SAFE      1
 #define DISTRHO_PLUGIN_NUM_INPUTS      1
-#define DISTRHO_PLUGIN_NUM_OUTPUTS     1
+#define DISTRHO_PLUGIN_NUM_OUTPUTS     2
 #define DISTRHO_PLUGIN_WANT_PROGRAMS   1
 // static modgui shipped in modgui/ (rendered from Artwork.hpp), not DPF's
 // generated one; this only adds the manifest reference to modgui.ttl
@@ -26,8 +26,8 @@
 #define DISTRHO_PLUGIN_USES_CUSTOM_MODGUI 1
 
 #define DISTRHO_PLUGIN_LV2_CATEGORY    "lv2:FlangerPlugin"
-#define DISTRHO_PLUGIN_VST3_CATEGORIES "Fx|Modulation|Mono"
-#define DISTRHO_PLUGIN_CLAP_FEATURES   "audio-effect", "flanger", "mono"
+#define DISTRHO_PLUGIN_VST3_CATEGORIES "Fx|Modulation|Stereo"
+#define DISTRHO_PLUGIN_CLAP_FEATURES   "audio-effect", "flanger", "stereo"
 
 #define DISTRHO_UI_USE_CAIRO       1
 #define DISTRHO_UI_USER_RESIZABLE  1
@@ -44,6 +44,7 @@ enum Parameters {
     kParamMatrix,
     kParamModel,
     kParamVolume,
+    kParamStereo,
     kParamBypass,
     kParamCount
 };

@@ -6,7 +6,7 @@
 
 Faust-based emulation of the **Electro-Harmonix Electric Mistress** family,
 as an LV2 (with a modgui), VST3 and CLAP plugin and a standalone JACK app,
-with a scalable GUI that recalls the original pedals.
+with a scalable GUI that recalls the original pedals. Mono in, stereo out.
 
 The Electric Mistress is a bucket brigade delay (BBD) whose delay time is
 swept by an LFO and mixed with the dry signal to form a swept comb filter.
@@ -88,6 +88,21 @@ original extension inspired by it, not an emulation:
   behaviour);
 - RANGE sets the flange sweep width, an addition over the digital pedal.
 
+### Stereo outputs
+
+The pedal is mono in, stereo out. `out` is the main/mono output and keeps its
+old symbol; `out_r` is the new second output, so existing pedalboards that
+connect only `out` keep working. STEREO selects:
+
+- **Mono**: both outputs carry the flanged mix.
+- **Split**: `out` = flanged mix, `out_r` = the raw input inverted. This is the
+  1979 unit's Flanged Out / Direct Out pair; the direct output is the input
+  jack and is 180° out of phase with the flanged output, as measured on a
+  Deluxe V2.
+- **Wide**: `out` = dry + wet, `out_r` = dry − wet (the classic stereo-flange
+  matrix; the mono sum is the gain-stage dry, up to the output limiter). In
+  the modern mode the chorus voice is inverted on the right output.
+
 ## Controls
 
 RATE, RANGE and COLOR are **pot positions**: 0–10 is the fraction of the
@@ -98,13 +113,14 @@ positions into fraction of travel first (see the presets).
 
 | Port | Symbol   | Range    | Default | Meaning |
 |------|----------|----------|---------|---------|
-| 2    | `rate`   | 0–10     | 1.0     | LFO speed; model-specific min/max (V2 0.067–8 Hz, others up to 10 Hz) |
-| 3    | `range`  | 0–10     | 9.2     | sweep width; in Filter Matrix the static delay; in modern the flange width |
-| 4    | `color`  | 0–10     | 6.0     | analog: feedback 0…Gmax; modern: flanger depth |
-| 5    | `mix`    | 0–100 %  | 100     | analog: wet/dry mix (not on the pedal); modern: chorus depth |
-| 6    | `matrix` | toggle   | off     | FLANGE / FILTER MATRIX switch (ignored by modern) |
-| 7    | `model`  | 0–4      | 0       | 1976 18 V / 1979 mains / 1981 9 V / 1999 reissue / modern |
-| 8    | `volume` | −18…+12 dB | 0     | output trim (not on the pedal) |
+| 3    | `rate`   | 0–10     | 1.0     | LFO speed; model-specific min/max (V2 0.067–8 Hz, others up to 10 Hz) |
+| 4    | `range`  | 0–10     | 9.2     | sweep width; in Filter Matrix the static delay; in modern the flange width |
+| 5    | `color`  | 0–10     | 6.0     | analog: feedback 0…Gmax; modern: flanger depth |
+| 6    | `mix`    | 0–100 %  | 100     | analog: wet/dry mix (not on the pedal); modern: chorus depth |
+| 7    | `matrix` | toggle   | off     | FLANGE / FILTER MATRIX switch (ignored by modern) |
+| 8    | `model`  | 0–4      | 0       | 1976 18 V / 1979 mains / 1981 9 V / 1999 reissue / modern |
+| 9    | `volume` | −18…+12 dB | 0     | output trim (not on the pedal) |
+| 10   | `stereo` | 0–2      | 0       | Mono / Split (flanged + inverted direct) / Wide (dry ± wet) |
 
 The defaults are Gilmour's "10 o'clock" setting from The Wall tour on the
 1976 model.
@@ -140,6 +156,8 @@ Model demonstrations and house settings:
 | Modern – chorus only | modern | flanger depth 0, chorus depth 60 |
 | Modern – flange + chorus | modern | flanger depth 6, chorus depth 40 |
 | Modern – static filter matrix | modern | RATE 1.5 freezes the LFO and sets a 3.4 ms delay |
+| 1979 mains – split outputs | 1979 | flanged left, inverted direct input right (the unit's two output jacks) |
+| Modern – wide chorus | modern | chorus only, dry ± wet between the outputs |
 
 No artist settings are published for the V6 or the reissue, and the digital
 Stereo EM has no published control values; those presets are house settings,
@@ -159,7 +177,8 @@ JSON and running `make presets` — no C++ changes.
 The face is our own big-box take on the late-1970s mains unit: a wide warm
 silver box, four black knurled knobs (RATE, RANGE, COLOR, VOLUME), the
 five-position MODEL selector engraved 76 / 79 / 81 / 99 / M, the
-FLANGE / FILTER MATRIX slide, a chrome MIX knob, the LED and the footswitch.
+MONO / SPLIT / WIDE output switch, the FLANGE / FILTER MATRIX slide, a
+chrome MIX knob, the LED and the footswitch.
 The full model names are the host parameter labels (1976 18 V, 1979 mains,
 1981 9 V, 1999 reissue, modern). In the modern mode the face's COLOR and MIX
 labels are read as flanger and chorus depth. The footswitch toggles bypass.
@@ -169,8 +188,8 @@ The names and branding are our own.
   scales cleanly to any size. Resize the window freely; the aspect ratio
   is kept and the host's HiDPI scale factor is honoured. Drag knobs up or
   down (Shift for fine control), use the mouse wheel, double-click to
-  reset, click switches and the footswitch, and click the MODEL selector to
-  advance through the models.
+  reset, click switches and the footswitch, and click the MODEL or STEREO
+  selector to advance through the positions.
 - **modgui**: `modgui/` is rendered from the same artwork
   (`make modgui`), with film-strip knobs, the five-frame MODEL strip and the
   switch, at 2x resolution for sharp display on high-DPI screens.
@@ -211,8 +230,9 @@ controls by the `PortIndex` enum. Presets are DPF programs, exported to LV2
 
 The LV2 URI, the audio port symbols `in`/`out` and the existing parameter
 symbols `rate`…`matrix` are unchanged, so existing pedalboards keep working.
-`model` and `volume` are appended after them; the bypass port moves to the
-end. Program 0 stays the 1976 V2 default.
+`out_r` is a new second output; `model`, `volume` and `stereo` are appended
+after the old parameters; the bypass port moves to the end. Program 0 stays
+the 1976 V2 default (mono).
 
 ## Layout
 

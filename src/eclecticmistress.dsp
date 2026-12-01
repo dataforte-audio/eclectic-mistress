@@ -31,6 +31,7 @@ sel5(m, a0, a1, a2, a3, a4) =
 // Labels are descriptive, not Electro-Harmonix product names.
 model  = nentry("model[name:MODEL]", 0, 0, 4, 1);
 volume = hslider("volume[name:VOLUME]", 0, -18, 12, 0.1) : si.smooth(0.999);
+stereo = nentry("stereo[name:STEREO]", 0, 0, 2, 1);
 
 // ====================================================================
 //  Constants
@@ -186,19 +187,21 @@ comb(x) = fbnode ~ _ with {
 // ====================================================================
 //  Effect body
 // ====================================================================
-// Input highpass -> comb -> dry + delayed sum (fractional delay) ->
-// response-restoration lowpass -> per-model tone shelves -> normalize
-// the 2x dry+delayed sum and gently saturate the gain stage.
-make(x) = x : fi.highpass(2,F_HP) : comb :
-          (_ <: _, (_ : de.fdelay(fdlen, d_s)) : +) :
-          lp : tone with {
-    fdlen = int(D_MAX*ma.SR) + 1;
-    lp(x) = select2(model == 3,
-                    x : fi.lowpass(2,F_LP),
-                    x : fi.lowpass(4,F_LP));
-    tone(x) = select2(model == 0, x,
-                      x : fi.lowshelf(2, LS_G, LS_F) : fi.highshelf(2, HS_G, HS_F));
-};
+// Input highpass -> comb -> dry + delayed (fl) or dry - delayed (fr)
+// sum (fractional delay) -> response-restoration lowpass -> per-model
+// tone shelves -> normalize the 2x sum and gently saturate the gain
+// stage. The two sums share the same structure; each is its own chain
+// (the comb is stateful, and Faust duplicates a definition used twice).
+HP(x) = x : fi.highpass(2, F_HP);
+LP(x) = select2(model == 3, x : fi.lowpass(2,F_LP), x : fi.lowpass(4,F_LP));
+TONE(x) = select2(model == 0, x,
+                  x : fi.lowshelf(2, LS_G, LS_F) : fi.highshelf(2, HS_G, HS_F));
+FD_LEN = int(D_MAX*ma.SR) + 1;
+
+flangeL(x) = x : HP : comb :
+             (_ <: _, (_ : de.fdelay(FD_LEN, d_s)) : +) : LP : TONE;
+flangeR(x) = x : HP : comb :
+             (_ <: _, (_ : de.fdelay(FD_LEN, d_s)) : -) : LP : TONE;
 
 outlim(x) = LIMIT * ma.tanh(GAIN*x/LIMIT);
 
@@ -213,12 +216,32 @@ chorusOut(x) = x : fi.highpass(2,F_HP) : chdel :
 // ====================================================================
 //  Process
 // ====================================================================
-process = _ : pdm : *(pow(10.0, volume/20.0)) with {
-    pdm(x) = out with {
-        fl  = make(x);
-        fxl = outlim(fl);
-        analog  = x*(1 - mix/100) + fxl*(mix/100);
-        modern  = x + (color/10)*(fxl - x) + (mix/100)*chorusOut(x);
-        out = select2(isModern, analog, LIMIT * ma.tanh(modern/LIMIT));
+// Mono in, stereo out. The DSP is compiled as a 2-in/2-out class so the
+// DPF wrapper can drive it from the mono input port (it feeds the same
+// signal to both channels, averaged here). MONO sends the same flange
+// to both outputs; SPLIT sends the 1979 unit's flanged/direct pair
+// (the direct output is the raw input, 180 degrees out of phase);
+// WIDE sends dry+wet and dry-wet (the classic stereo-flange matrix).
+process = sum2 : pdm with {
+    pdm(x) = lOut, rOut with {
+        fxl = outlim(flangeL(x));
+        fxr = outlim(flangeR(x));
+
+        analogL = x*(1 - mix/100) + fxl*(mix/100);
+        analogR = x*(1 - mix/100) + fxr*(mix/100);
+        modernL = x + (color/10)*(fxl - x) + (mix/100)*chorusOut(x);
+        modernR = x + (color/10)*(fxr - x) - (mix/100)*chorusOut(x);
+
+        l0 = select2(isModern, analogL, LIMIT * ma.tanh(modernL/LIMIT));
+        rWide = select2(isModern, analogR, LIMIT * ma.tanh(modernR/LIMIT));
+
+        sel = int(stereo + 0.5);
+        r0 = select2(sel == 2, select2(sel == 1, l0, -x), rWide);
+
+        vol = pow(10.0, volume/20.0);
+        lOut = l0 * vol;
+        rOut = r0 * vol;
     };
 };
+
+sum2(x, y) = 0.5*(x + y);

@@ -4,10 +4,10 @@ Planning note (not shipped documentation). Scope: which circuit variants exist,
 what actually differs, and how they can be folded into this plugin without
 turning it into a different product.
 
-**Status: Phase 1 implemented** (five-position MODEL, per-model tables,
-feedback saturator, VOLUME, modern flanger/chorus mode, big-box artwork,
-presets, tests, README). Phase 2 (stereo `out_r` with MONO/SPLIT/WIDE) is
-still pending. See the implementation checklist at the end.
+**Status: Phases 1 and 2 implemented** (five-position MODEL, per-model
+tables, feedback saturator, VOLUME, modern flanger/chorus mode, stereo
+`out_r` with MONO/SPLIT/WIDE, big-box artwork, presets, tests, README).
+See the implementation checklist at the end.
 
 Sources are listed at the end. Values marked **measured** come from a
 measurement; values marked **estimate** are judgements to be fitted during
@@ -349,9 +349,10 @@ is deliberately left alone unless asked.
 7. **Done** — `README.md`: per-model signal path, controls, presets, sources,
    estimates.
 
-**Phase 2 (pending):** add `out_r` (keeping `out`), a MONO/SPLIT/WIDE
-selector, the Deluxe flanged/inverted-direct pair and the dry±wet matrix,
-the second modgui jack, and the stereo tests.
+**Phase 2 (done):** `out_r` added while keeping `out`; MONO/SPLIT/WIDE
+selector on the face and in the host parameters; SPLIT = flanged/inverted
+direct, WIDE = dry±wet (modern: chorus inverted on the right); modgui
+stereo strip and the two output jacks; raw-LV2 and CLAP stereo tests.
 
 ## Sources
 
