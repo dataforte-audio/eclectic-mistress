@@ -13,6 +13,8 @@ typedef enum
   COLOR,
   MIX,
   MATRIX,
+  MODEL,
+  VOLUME,
   EFFECTS_OUTPUT,
   EFFECTS_INPUT,
 } PortIndex;

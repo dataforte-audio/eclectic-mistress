@@ -35,6 +35,7 @@ static constexpr int KNOB_FRAMES = 61;
 static constexpr double KNOB_BOX = 75.0;
 static constexpr double MIX_BOX = 37.5;
 static constexpr double SWITCH_BOX = 35.0;
+static constexpr double MODEL_BOX = 40.0;
 static constexpr double LED_BOX = 30.0;
 static constexpr double FOOT_BOX = 50.0;
 
@@ -92,16 +93,17 @@ static const char* kJacks = R"(    <div class="mod-pedal-input">
 
 static bool write_modgui_text(const std::string& dir)
 {
-    const char* sym[3] = { "rate", "range", "color" };
+    const char* sym[4] = { "rate", "range", "color", "volume" };
     std::string html =
         "<div class=\"mod-pedal em-pedal\">\n"
         "    <div mod-role=\"drag-handle\" class=\"mod-drag-handle\"></div>\n";
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 4; ++i)
         html += std::string("    <div class=\"em-knob em-") + sym[i] +
                 "\" mod-role=\"input-control-port\" mod-port-symbol=\"" + sym[i] +
                 "\" mod-widget=\"film\"></div>\n";
     html +=
         "    <div class=\"em-mix\" mod-role=\"input-control-port\" mod-port-symbol=\"mix\" mod-widget=\"film\"></div>\n"
+        "    <div class=\"em-model\" mod-role=\"input-control-port\" mod-port-symbol=\"model\" mod-widget=\"film\"></div>\n"
         "    <div class=\"em-switch\" mod-role=\"input-control-port\" mod-port-symbol=\"matrix\" mod-widget=\"film\"></div>\n"
         "    <div class=\"em-led mod-light\" mod-role=\"bypass-light\"></div>\n"
         "    <div class=\"em-foot mod-footswitch\" mod-role=\"bypass\"></div>\n";
@@ -116,13 +118,15 @@ static bool write_modgui_text(const std::string& dir)
     // with z-index 20 (html/css/pedals.css), so a control without a z-index
     // never receives clicks or wheel events - only the footswitch, which mod-ui
     // gives z-index 20 and a later place in the DOM. 30 puts ours above it.
-    css += ".em-pedal .em-knob, .em-pedal .em-mix, .em-pedal .em-switch, .em-pedal .em-led,"
-           " .em-pedal .em-foot { position: absolute; cursor: pointer; z-index: 30; }\n";
-    for (int i = 0; i < 3; ++i)
+    css += ".em-pedal .em-knob, .em-pedal .em-mix, .em-pedal .em-model, .em-pedal .em-switch,"
+           " .em-pedal .em-led, .em-pedal .em-foot { position: absolute; cursor: pointer; z-index: 30; }\n";
+    for (int i = 0; i < 4; ++i)
         css += std::string(".em-pedal .em-") + sym[i] + " { " + place(KX[i], KNOB_Y, KNOB_BOX) +
                " " + film("knob.png", KNOB_FRAMES, KNOB_BOX) + " }\n";
     css += ".em-pedal .em-mix { " + place(MIX_X, MIX_Y, MIX_BOX) + " " +
            film("mixknob.png", KNOB_FRAMES, MIX_BOX) + " }\n";
+    css += ".em-pedal .em-model { " + place(MODEL_X, MODEL_Y, MODEL_BOX) + " " +
+           film("model.png", 5, MODEL_BOX) + " }\n";
     css += ".em-pedal .em-switch { " + place(SW_X, SW_Y, SWITCH_BOX) + " " +
            film("switch.png", 2, SWITCH_BOX) + " }\n";
     css += ".mod-pedal.em-pedal .em-led { " + place(LED_X, LED_Y, LED_BOX) + " " +
@@ -231,6 +235,10 @@ int main(int argc, char** argv)
 
     ok &= strip(dir + "/mixknob.png", KNOB_FRAMES, MIX_BOX, sc, [](cairo_t* cr, int i) {
         chrome_knob(cr, 0, 0, MIX_R, i / double(KNOB_FRAMES - 1));
+    });
+
+    ok &= strip(dir + "/model.png", 5, MODEL_BOX, sc, [](cairo_t* cr, int i) {
+        black_knob(cr, 0, 0, MODEL_R, i / 4.0);
     });
 
     ok &= strip(dir + "/switch.png", 2, SWITCH_BOX, sc, [](cairo_t* cr, int i) {

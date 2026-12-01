@@ -1,52 +1,241 @@
 {
-  "$comment": "Source of truth for the Eclectic Mistress presets. Edit this file and run 'make presets' to regenerate plugins/EclecticMistress/Presets.hpp (DPF programs, exported to LV2 presets.ttl and to VST3/CLAP). The parameter order below must match the Parameters enum in DistrhoPluginInfo.h (rate, range, color, mix, matrix); program 0 must equal 'defaults'.",
-  "parameters": ["rate", "range", "color", "mix", "matrix"],
+  "$comment": "Source of truth for the Eclectic Mistress presets. Edit this file and run 'make presets' to regenerate plugins/EclecticMistress/Presets.hpp (DPF programs, exported to LV2 presets.ttl and to VST3/CLAP). The parameter order below must match the Parameters enum in DistrhoPluginInfo.h (rate, range, color, mix, matrix, model, volume); program 0 must equal 'defaults'.",
+  "parameters": [
+    "rate",
+    "range",
+    "color",
+    "mix",
+    "matrix",
+    "model",
+    "volume"
+  ],
   "ranges": {
-    "rate":   [0.0, 10.0],
-    "range":  [0.0, 10.0],
-    "color":  [0.0, 10.0],
-    "mix":    [0.0, 100.0],
-    "matrix": [0.0, 1.0]
+    "rate": [
+      0.0,
+      10.0
+    ],
+    "range": [
+      0.0,
+      10.0
+    ],
+    "color": [
+      0.0,
+      10.0
+    ],
+    "mix": [
+      0.0,
+      100.0
+    ],
+    "matrix": [
+      0.0,
+      1.0
+    ],
+    "model": [
+      0.0,
+      4.0
+    ],
+    "volume": [
+      -18.0,
+      12.0
+    ]
   },
+  "integers": [
+    "model"
+  ],
   "defaults": {
     "rate": 1.0,
     "range": 9.2,
     "color": 6.0,
     "mix": 100.0,
-    "matrix": 0.0
+    "matrix": 0.0,
+    "model": 0.0,
+    "volume": 0.0
   },
   "presets": [
     {
       "name": "Gilmour - The Wall tour 1980-81 (Comfortably Numb, Run Like Hell)",
-      "values": { "rate": 1.0, "range": 9.2, "color": 6.0, "mix": 100.0, "matrix": 0.0 },
+      "values": {
+        "rate": 1.0,
+        "range": 9.2,
+        "color": 6.0,
+        "mix": 100.0,
+        "matrix": 0.0,
+        "model": 0.0,
+        "volume": 0.0
+      },
       "artist": "David Gilmour",
-      "songs": ["Comfortably Numb", "Run Like Hell"],
+      "songs": [
+        "Comfortably Numb",
+        "Run Like Hell"
+      ],
       "sweep": "0.108 Hz, 1.2-9.9 ms",
       "source": "Metzger's V2/V5 setting diagrams (gilmourish.com song credits)"
     },
     {
       "name": "Gilmour - Animals tour 1977 (Dogs, Pigs)",
-      "values": { "rate": 0.3, "range": 9.2, "color": 6.0, "mix": 100.0, "matrix": 0.0 },
+      "values": {
+        "rate": 0.3,
+        "range": 9.2,
+        "color": 6.0,
+        "mix": 100.0,
+        "matrix": 0.0,
+        "model": 0.0,
+        "volume": 0.0
+      },
       "artist": "David Gilmour",
-      "songs": ["Dogs", "Pigs"],
+      "songs": [
+        "Dogs",
+        "Pigs"
+      ],
       "sweep": "0.077 Hz, 1.2-9.9 ms",
       "source": "Metzger's V2/V5 setting diagrams (gilmourish.com song credits)"
     },
     {
       "name": "Andy Summers - De Do Do Do, De Da Da Da / Driven to Tears",
-      "values": { "rate": 1.6, "range": 1.0, "color": 7.0, "mix": 100.0, "matrix": 0.0 },
+      "values": {
+        "rate": 1.6,
+        "range": 1.0,
+        "color": 7.0,
+        "mix": 100.0,
+        "matrix": 0.0,
+        "model": 0.0,
+        "volume": 0.0
+      },
       "artist": "Andy Summers",
-      "songs": ["De Do Do Do, De Da Da Da", "Driven to Tears"],
+      "songs": [
+        "De Do Do Do, De Da Da Da",
+        "Driven to Tears"
+      ],
       "sweep": "0.144 Hz, 1.2-2.6 ms",
       "source": "Metzger's setting diagrams"
     },
     {
       "name": "Rotating speaker (Leslie simulation)",
-      "values": { "rate": 9.6, "range": 2.0, "color": 4.2, "mix": 100.0, "matrix": 0.0 },
+      "values": {
+        "rate": 9.6,
+        "range": 2.0,
+        "color": 4.2,
+        "mix": 100.0,
+        "matrix": 0.0,
+        "model": 0.0,
+        "volume": 0.0
+      },
       "artist": "",
       "songs": [],
       "sweep": "6.6 Hz, 1.2-3.5 ms",
       "source": "EHX manual: rate near maximum, range near minimum, color about half-way"
+    },
+    {
+      "name": "1979 mains - rotating speaker (EHX manual)",
+      "values": {
+        "rate": 9.6,
+        "range": 2.0,
+        "color": 4.2,
+        "mix": 100.0,
+        "matrix": 0.0,
+        "model": 1.0,
+        "volume": 0.0
+      },
+      "artist": "",
+      "songs": [],
+      "sweep": "8.1 Hz, 0.8-2.0 ms",
+      "source": "EHX Deluxe Electric Mistress manual: rate near maximum, range near minimum, color about half-way"
+    },
+    {
+      "name": "1979 mains - COLOR at maximum (edge of oscillation)",
+      "values": {
+        "rate": 1.0,
+        "range": 9.2,
+        "color": 10.0,
+        "mix": 100.0,
+        "matrix": 0.0,
+        "model": 1.0,
+        "volume": -6.0
+      },
+      "artist": "",
+      "songs": [],
+      "sweep": "0.085 Hz, 0.8-5.6 ms",
+      "source": "EHX manual: COLOR at maximum can self-oscillate; house demonstration setting"
+    },
+    {
+      "name": "1981 9 V - slow sweep, long range",
+      "values": {
+        "rate": 0.8,
+        "range": 9.0,
+        "color": 6.0,
+        "mix": 100.0,
+        "matrix": 0.0,
+        "model": 2.0,
+        "volume": 3.0
+      },
+      "artist": "",
+      "songs": [],
+      "sweep": "0.072 Hz, 0.8-6.6 ms",
+      "source": "House setting over the V6's measured delay/LFO ranges"
+    },
+    {
+      "name": "1999 reissue - slow deep sweep",
+      "values": {
+        "rate": 0.6,
+        "range": 9.0,
+        "color": 7.0,
+        "mix": 100.0,
+        "matrix": 0.0,
+        "model": 3.0,
+        "volume": 2.0
+      },
+      "artist": "",
+      "songs": [],
+      "sweep": "0.037 Hz, 1.0-6.4 ms",
+      "source": "House setting over the reissue's measured delay/LFO ranges"
+    },
+    {
+      "name": "Modern - chorus only",
+      "values": {
+        "rate": 4.0,
+        "range": 2.0,
+        "color": 0.0,
+        "mix": 60.0,
+        "matrix": 0.0,
+        "model": 4.0,
+        "volume": 0.0
+      },
+      "artist": "",
+      "songs": [],
+      "sweep": "0.107 Hz, 1-5 ms chorus tap",
+      "source": "Original modern mode (flanger depth 0, chorus depth 60)"
+    },
+    {
+      "name": "Modern - flange + chorus",
+      "values": {
+        "rate": 4.0,
+        "range": 5.0,
+        "color": 6.0,
+        "mix": 40.0,
+        "matrix": 0.0,
+        "model": 4.0,
+        "volume": 0.0
+      },
+      "artist": "",
+      "songs": [],
+      "sweep": "0.107 Hz, 0.8-3.5 ms flange + 1-5 ms chorus",
+      "source": "Original modern mode (flange depth 6, chorus depth 40)"
+    },
+    {
+      "name": "Modern - static filter matrix",
+      "values": {
+        "rate": 1.5,
+        "range": 5.0,
+        "color": 7.0,
+        "mix": 0.0,
+        "matrix": 0.0,
+        "model": 4.0,
+        "volume": 0.0
+      },
+      "artist": "",
+      "songs": [],
+      "sweep": "static, 3.4 ms",
+      "source": "Original modern mode: RATE below 3 freezes the LFO and sets the delay"
     }
   ]
 }

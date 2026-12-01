@@ -101,6 +101,14 @@ protected:
             return true;
         }
 
+        if (c->kind == em_art::kSelector) {
+            // rotary selector: a click advances to the next position
+            const int n = static_cast<int>(c->max) + 1;
+            const int v = (static_cast<int>(std::lround(fState.value[c->param])) + 1) % n;
+            setValue(c->param, static_cast<float>(v), true);
+            return true;
+        }
+
         // toggles and footswitch
         setValue(c->param, fState.value[c->param] > 0.5f ? 0.0f : 1.0f, true);
         return true;
@@ -124,7 +132,17 @@ protected:
     bool onScroll(const ScrollEvent& ev) override
     {
         const em_art::Control* c = hit(ev.pos.getX(), ev.pos.getY());
-        if (c == nullptr || c->kind != em_art::kKnob)
+        if (c == nullptr)
+            return false;
+        if (c->kind == em_art::kSelector) {
+            const int n = static_cast<int>(c->max) + 1;
+            int v = static_cast<int>(std::lround(fState.value[c->param]))
+                    + (ev.delta.getY() > 0 ? 1 : -1);
+            v = (v % n + n) % n;
+            setValue(c->param, static_cast<float>(v), true);
+            return true;
+        }
+        if (c->kind != em_art::kKnob)
             return false;
         const double step = (c->max - c->min) / ((ev.mod & kModifierShift) ? 500.0 : 50.0);
         setValue(c->param, static_cast<float>(fState.value[c->param] + ev.delta.getY() * step), true);
@@ -180,7 +198,9 @@ private:
     {
         const em_art::Control* c = control(param);
         value = std::max(static_cast<float>(c->min), std::min(static_cast<float>(c->max), value));
-        if (c->kind != em_art::kKnob)
+        if (c->kind == em_art::kSelector)
+            value = std::round(value);
+        else if (c->kind != em_art::kKnob)
             value = value > 0.5f ? 1.0f : 0.0f;
         if (gesture)
             editParameter(param, true);

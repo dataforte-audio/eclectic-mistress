@@ -9,6 +9,7 @@
 #include "DistrhoPlugin.hpp"
 
 #include <cstring>
+#include <initializer_list>
 #include <vector>
 
 // Faust/dsp2cc generated DSP (global namespace, binds controls by PortIndex)
@@ -20,6 +21,8 @@
 #include "Presets.hpp"
 
 START_NAMESPACE_DISTRHO
+
+static_assert(preset_data::kParamCount == kParamBypass, "preset table and parameter list differ");
 
 // --------------------------------------------------------------------
 // Presets come from presets/eclecticmistress.json via Presets.hpp
@@ -35,7 +38,7 @@ public:
         : Plugin(kParamCount, preset_data::kCount, 0),
           fDsp(eclecticmistress::plugin())
     {
-        for (uint32_t i = 0; i <= kParamMatrix; ++i)
+        for (uint32_t i = 0; i < kParamBypass; ++i)
             fParams[i] = preset_data::kDefaults.value[i];
         fParams[kParamBypass] = 0.0f;
 
@@ -58,14 +61,16 @@ protected:
     const char* getLabel() const override { return "eclecticmistress"; }
     const char* getDescription() const override
     {
-        return "Emulation of the 1976 Electro-Harmonix Electric Mistress (V2) flanger: "
-               "a BBD comb filter swept 1.2-10.7 ms by a triangle LFO, with COLOR feedback "
-               "and the Filter Matrix mode. Controls are pot positions as on the pedal.";
+        return "Emulation of the Electro-Harmonix Electric Mistress family: the 1976 18 V V2, "
+               "the 1979 mains-powered big box, the 1981 9 V V6 and the 1999 RD5106A reissue, "
+               "plus an original modern flanger/chorus mode. A BBD comb is swept by a triangle "
+               "LFO, with COLOR feedback and the Filter Matrix mode. Controls are pot positions "
+               "as on the pedal; MODEL selects the circuit and VOLUME trims the output.";
     }
     const char* getMaker() const override { return "Dataforte"; }
     const char* getHomePage() const override { return "https://github.com/dataforte-audio/eclectic-mistress"; }
     const char* getLicense() const override { return "GPL-2.0-or-later"; }
-    uint32_t getVersion() const override { return d_version(0, 9, 1); }
+    uint32_t getVersion() const override { return d_version(0, 10, 0); }
     int64_t getUniqueId() const override { return d_cconst('D', 'e', 'M', 's'); }
 
     void initAudioPort(const bool input, const uint32_t index, AudioPort& port) override
@@ -108,6 +113,20 @@ protected:
             p.ranges.max = 1.0f;
             p.ranges.def = preset_data::kDefaults.value[kParamMatrix];
             break;
+        case kParamModel:
+            p.hints |= kParameterIsInteger;
+            p.name = "MODEL"; p.symbol = "model";
+            p.ranges.max = 4.0f;
+            p.ranges.def = preset_data::kDefaults.value[kParamModel];
+            setEnum(p, { "1976 18 V", "1979 mains", "1981 9 V",
+                         "1999 reissue", "modern" });
+            break;
+        case kParamVolume:
+            p.name = "VOLUME"; p.symbol = "volume"; p.unit = "dB";
+            p.ranges.min = -18.0f;
+            p.ranges.max = 12.0f;
+            p.ranges.def = preset_data::kDefaults.value[kParamVolume];
+            break;
         case kParamBypass:
             p.initDesignation(kParameterDesignationBypass);
             break;
@@ -124,7 +143,7 @@ protected:
     {
         if (index >= preset_data::kCount)
             return;
-        for (uint32_t i = 0; i <= kParamMatrix; ++i)
+        for (uint32_t i = 0; i < kParamBypass; ++i)
             fParams[i] = preset_data::kEntries[index].value[i];
     }
 
@@ -204,6 +223,22 @@ private:
     std::vector<float> fDry;
     float fWet = 1.0f;
     float fFadeStep = 0.002f;
+
+    static void setEnum(Parameter& p, std::initializer_list<const char*> labels)
+    {
+        const uint32_t n = static_cast<uint32_t>(labels.size());
+        ParameterEnumerationValue* const values = new ParameterEnumerationValue[n];
+        uint32_t i = 0;
+        for (const char* label : labels)
+        {
+            values[i].value = static_cast<float>(i);
+            values[i].label = label;
+            ++i;
+        }
+        p.enumValues.count = n;
+        p.enumValues.values = values;
+        p.hints |= kParameterIsInteger;
+    }
 
     DISTRHO_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PluginEclecticMistress)
 };

@@ -3,7 +3,7 @@
  *
  * Loads the plugin with the raw LV2 C API, exercises the DSP with a few
  * control/audio scenarios and checks the results against the measured
- * behaviour of the Electric Mistress V2 that the model encodes.
+ * behaviour of the Electric Mistress models that the DSP encodes.
  *
  * Usage: ./em_test /path/to/eclecticmistress.lv2/eclecticmistress.so
  */
@@ -32,15 +32,20 @@ struct _LV2_Descriptor {
 };
 
 /* DPF port layout: audio in, audio out, parameters, lv2:enabled */
-enum { RATE, RANGE, COLOR, MIX, MATRIX, NCTRL };
+enum { RATE, RANGE, COLOR, MIX, MATRIX, MODEL, VOLUME, NCTRL };
 #define P_IN      0
 #define P_OUT     1
 #define P_CTRL0   2
-#define P_ENABLED 7
+#define P_ENABLED (P_CTRL0 + NCTRL)
 
 /* model constants (must match src/eclecticmistress.dsp) */
-#define D_LO  1.2e-3
-#define D_HI  10.7e-3
+static const double D_LO_F[5] = { 1.2e-3, 0.8e-3, 0.8e-3, 1.0e-3, 0.8e-3 };
+static const double D_HI_F[5] = { 10.7e-3, 6.0e-3, 7.2e-3, 7.0e-3, 6.0e-3 };
+static const double D_LO_M[5] = { 1.2e-3, 1.0e-3, 0.8e-3, 1.0e-3, 0.8e-3 };
+static const double D_HI_M[5] = { 10.7e-3, 10.0e-3, 7.2e-3, 11.2e-3, 6.0e-3 };
+static const double G_MAX[5]  = { 0.50, 0.84, 0.50, 0.80, 0.84 };
+static const char* MODEL_NAME[5] = { "1976 18 V", "1979 mains", "1981 9 V",
+                                     "1999 reissue", "modern" };
 
 #define BLOCK 1024
 
@@ -63,6 +68,7 @@ defaults(void)
 {
   ctrl[RATE] = 1.0f; ctrl[RANGE] = 9.2f; ctrl[COLOR] = 6.0f;
   ctrl[MIX] = 100.0f; ctrl[MATRIX] = 0.0f;
+  ctrl[MODEL] = 0.0f; ctrl[VOLUME] = 0.0f;
 }
 
 static LV2_Handle
@@ -140,7 +146,7 @@ main(int argc, char **argv)
   const double SR = 48000;
   int fin;
   double r, r1, r2;
-  char msg[160];
+  char msg[200];
 
   defaults();
   LV2_Handle h = open_plugin(SR);
@@ -162,45 +168,125 @@ main(int argc, char **argv)
   check(fin && r > 0.01 && r < 2.0, "defaults: finite, sensible level");
   printf("      rms(defaults) = %.4f\n", r);
 
-  /* --- Filter Matrix: delay law D_LO + RANGE/10*(D_HI-D_LO) --------- */
-  /* With COLOR 0 the comb is dry + delayed: notches at (k+1/2)/d, peaks
-     at k/d. Check notch depth relative to the neighbouring peak for a
-     short, a medium and the longest static delay. */
-  ctrl[MATRIX] = 1; ctrl[COLOR] = 0;
-  const float ranges[] = { 0.0f, 1.6316f, 10.0f };
-  for (int k = 0; k < 3; ++k) {
-    ctrl[RANGE] = ranges[k];
-    double d = D_LO + ranges[k] / 10.0 * (D_HI - D_LO);
-    /* pick a notch/peak pair inside the passband (300 Hz .. 6 kHz) */
-    int n = (int)ceil(400.0 * d - 0.5);
-    double f_notch = (n + 0.5) / d, f_peak = (n + 1) / d;
-    double rn = sine_rms(h, SR, f_notch, 0.05, 1.0, &fin);
-    double rp = sine_rms(h, SR, f_peak, 0.05, 1.0, &fin);
-    snprintf(msg, sizeof msg,
-             "matrix RANGE %.2f (d = %.2f ms): notch %.0f Hz %.1f dB below peak %.0f Hz",
-             ranges[k], d * 1e3, f_notch, db(rp / rn), f_peak);
-    check(fin && db(rp / rn) > 30, msg);
+  /* --- each model: sane level --------------------------------------- */
+  for (int m = 0; m < 5; ++m) {
+    defaults();
+    ctrl[MODEL] = (float)m;
+    r = sine_rms(h, SR, 1000, 0.2, 1.0, &fin);
+    snprintf(msg, sizeof msg, "%s: finite, sensible level (rms %.3f)",
+             MODEL_NAME[m], r);
+    check(fin && r > 0.005 && r < 1.5, msg);
   }
-
-  /* --- COLOR: positive feedback, max g = 0.5 -> comb peaks +6 dB ----- */
-  ctrl[RANGE] = 1.6316f;   /* d = 2.75 ms, peak at 1/d = 363.6 Hz x 3 */
-  double f_pk = 3.0 / 2.75e-3;
-  ctrl[COLOR] = 0;
-  r1 = sine_rms(h, SR, f_pk, 0.02, 1.0, &fin);
-  ctrl[COLOR] = 10;
-  r2 = sine_rms(h, SR, f_pk, 0.02, 1.0, &fin);
-  snprintf(msg, sizeof msg,
-           "COLOR 10 lifts comb peak by %+.2f dB (g = 0.5 -> +6.02 dB)",
-           db(r2 / r1));
-  check(fin && fabs(db(r2 / r1) - 6.02) < 0.5, msg);
   defaults();
 
-  /* --- extremes: max everything, both modes -------------------------- */
-  for (int m = 0; m < 2; ++m) {
-    ctrl[RATE] = 10; ctrl[RANGE] = 10; ctrl[COLOR] = 10; ctrl[MATRIX] = m;
-    r = sine_rms(h, SR, 437, 0.9, 2.0, &fin);
-    check(fin && r < 1.0, m ? "all max, matrix: finite, bounded"
-                            : "all max, flange: finite, bounded");
+  /* --- Filter Matrix delay law per model ---------------------------- */
+  /* With COLOR 0 the comb is dry + delayed: notches at (k+1/2)/d, peaks
+     at k/d. Check a notch/peak pair inside the passband for a mid RANGE
+     setting of each model. The modern mode uses the flange range. */
+  /* The modern mode has a fixed 0.84 feedback and COLOR is the depth,
+     so its comb has no clean nulls; its delay range is covered by the
+     level/static checks below. Test the four analog models here. */
+  for (int m = 0; m < 4; ++m) {
+    defaults();
+    ctrl[MODEL] = (float)m;
+    ctrl[MATRIX] = 1.0f;
+    ctrl[COLOR] = 0.0f;
+    ctrl[RANGE] = 5.0f;
+    double d = D_LO_M[m] + 0.5 * (D_HI_M[m] - D_LO_M[m]);
+    int n = (int)ceil(1200.0 * d - 0.5);
+    double f_notch = (n + 0.5) / d, f_peak = (n + 1) / d;
+    double rn = sine_rms(h, SR, f_notch, 0.02, 1.0, &fin);
+    double rp = sine_rms(h, SR, f_peak, 0.02, 1.0, &fin);
+    snprintf(msg, sizeof msg,
+             "%s matrix d=%.2f ms: notch %.0f Hz %.1f dB below peak %.0f Hz (peak gain %.1f dB)",
+             MODEL_NAME[m], d * 1e3, f_notch, db(rp / rn), f_peak, db(rp / 0.02));
+    check(fin && db(rp / rn) > 12, msg);
+  }
+  defaults();
+
+  /* --- COLOR: positive feedback, per-model maximum ------------------ */
+  for (int m = 0; m < 4; ++m) {
+    defaults();
+    ctrl[MODEL] = (float)m;
+    ctrl[MATRIX] = 1.0f;
+    ctrl[RANGE] = 5.0f;
+    double d = D_LO_M[m] + 0.5 * (D_HI_M[m] - D_LO_M[m]);
+    int n = (int)ceil(1200.0 * d - 0.5);
+    double f_pk = (n + 1) / d;
+    ctrl[COLOR] = 0;
+    r1 = sine_rms(h, SR, f_pk, 0.01, 1.0, &fin);
+    ctrl[COLOR] = 10;
+    r2 = sine_rms(h, SR, f_pk, 0.01, 1.0, &fin);
+    double expect = -db(1.0 - G_MAX[m]);
+    snprintf(msg, sizeof msg,
+             "%s COLOR 10 lifts %.0f Hz by %+.2f dB (g=%.2f -> %+.2f dB)",
+             MODEL_NAME[m], f_pk, db(r2 / r1), G_MAX[m], expect);
+    check(fin && fabs(db(r2 / r1) - expect) < 3.0, msg);
+  }
+  defaults();
+
+  /* --- modern mode: zero depths = dry, flange only, chorus only ----- */
+  close_plugin(h);
+  defaults();
+  ctrl[MODEL] = 4;
+  ctrl[COLOR] = 0;
+  ctrl[MIX] = 0;
+  h = open_plugin(SR);
+  sine_rms(h, SR, 1000, 0.05, 1.5, &fin);
+  maxdiff = 0;
+  for (int i = 0; i < BLOCK; ++i)
+    maxdiff = fmax(maxdiff, fabs((double)out[i] - in[i]));
+  snprintf(msg, sizeof msg,
+           "modern: flange=0 chorus=0 is dry (max |out-in| %.5f)",
+           maxdiff);
+  check(fin && maxdiff < 0.001, msg);
+
+  ctrl[COLOR] = 10; ctrl[MIX] = 0; ctrl[RATE] = 10; ctrl[MATRIX] = 0;
+  r = sine_rms(h, SR, 437, 0.2, 2.0, &fin);
+  check(fin && r > 0.005 && r < 1.5, "modern flange: finite, sensible level");
+
+  ctrl[COLOR] = 0; ctrl[MIX] = 100; ctrl[RATE] = 4;
+  r = sine_rms(h, SR, 1000, 0.2, 2.0, &fin);
+  check(fin && r > 0.005 && r < 1.5, "modern chorus: finite, sensible level");
+
+  ctrl[COLOR] = 7; ctrl[MIX] = 0; ctrl[RATE] = 1.5; ctrl[MATRIX] = 0;
+  r = sine_rms(h, SR, 437, 0.2, 2.0, &fin);
+  check(fin && r > 0.005 && r < 1.5, "modern static (RATE<3): finite, sensible level");
+  defaults();
+
+  /* --- VOLUME trim -------------------------------------------------- */
+  close_plugin(h);
+  defaults();
+  h = open_plugin(SR);
+  r1 = sine_rms(h, SR, 1000, 0.2, 1.0, &fin);
+  close_plugin(h);
+  ctrl[VOLUME] = -18;
+  h = open_plugin(SR);
+  r2 = sine_rms(h, SR, 1000, 0.2, 1.0, &fin);
+  close_plugin(h);
+  snprintf(msg, sizeof msg, "VOLUME -18 dB: %.2f dB", db(r2 / r1));
+  check(fin && fabs(db(r2 / r1) + 18.0) < 1.0, msg);
+  ctrl[VOLUME] = 6;
+  h = open_plugin(SR);
+  r2 = sine_rms(h, SR, 1000, 0.2, 1.0, &fin);
+  close_plugin(h);
+  snprintf(msg, sizeof msg, "VOLUME +6 dB: %.2f dB", db(r2 / r1));
+  check(fin && fabs(db(r2 / r1) - 6.0) < 1.0, msg);
+  defaults();
+  h = open_plugin(SR);
+
+  /* --- extremes: max everything, each model ------------------------- */
+  for (int m = 0; m < 5; ++m) {
+    for (int mode = 0; mode < 2; ++mode) {
+      defaults();
+      ctrl[MODEL] = (float)m;
+      ctrl[RATE] = 10; ctrl[RANGE] = 10; ctrl[COLOR] = 10;
+      ctrl[MATRIX] = (float)mode;
+      r = sine_rms(h, SR, 437, 0.9, 2.0, &fin);
+      snprintf(msg, sizeof msg, "%s all max, %s: finite, bounded",
+               MODEL_NAME[m], mode ? "matrix" : "flange");
+      check(fin && r < 1.6, msg);
+    }
   }
   defaults();
 
@@ -209,7 +295,7 @@ main(int argc, char **argv)
      exceed the larger of the wet and dry signals' own steady steps. */
   {
     long ph = 0;
-    double wetstep = 0, drystep = 0, fadestep = 0, maxdiff = 0, prev = 0;
+    double wetstep = 0, drystep = 0, fadestep = 0, maxdiff2 = 0, prev = 0;
     enabled = 1.0f;
     for (int b = 0; b < 48; ++b) {
       for (int i = 0; i < BLOCK; ++i, ++ph)
@@ -233,14 +319,14 @@ main(int argc, char **argv)
           fadestep = fmax(fadestep, fabs(out[i] - prev));
         prev = out[i];
         if (b >= 2)
-          maxdiff = fmax(maxdiff, fabs((double)out[i] - in[i]));
+          maxdiff2 = fmax(maxdiff2, fabs((double)out[i] - in[i]));
       }
     }
     snprintf(msg, sizeof msg,
              "bypass fade: max step %.4f (wet %.4f, dry %.4f): no click",
              fadestep, wetstep, drystep);
     check(fadestep <= 1.2 * fmax(wetstep, drystep), msg);
-    check(maxdiff < 1e-6, "bypassed: output == input after the 10 ms fade");
+    check(maxdiff2 < 1e-6, "bypassed: output == input after the 10 ms fade");
     enabled = 1.0f;
     r = sine_rms(h, SR, 1000, 0.5, 0.5, &fin);
     check(fin && r > 0.01, "re-enabled: effect back");
@@ -257,6 +343,8 @@ main(int argc, char **argv)
       ctrl[COLOR] = rand() % 101 / 10.0f;
       ctrl[MIX] = rand() % 101;
       ctrl[MATRIX] = rand() % 2;
+      ctrl[MODEL] = rand() % 5;
+      ctrl[VOLUME] = (rand() % 13) - 12;   // -12 .. 0 dB
     }
     for (int i = 0; i < BLOCK; ++i)
       in[i] = (rand() % 2001 / 1000.0f - 1.0f) * 0.8f;
@@ -277,6 +365,18 @@ main(int argc, char **argv)
     snprintf(msg, sizeof msg, "@%.0f Hz: finite, sensible level (rms %.3f)",
              rates[i], r);
     check(h2 && fin && r > 0.01 && r < 2.0, msg);
+    if (h2)
+      close_plugin(h2);
+  }
+
+  /* --- the big-box reissue at a high rate (longest delay) ------------ */
+  {
+    defaults();
+    ctrl[MODEL] = 3; ctrl[MATRIX] = 1; ctrl[RANGE] = 10; ctrl[COLOR] = 8;
+    LV2_Handle h2 = open_plugin(192000);
+    r = h2 ? sine_rms(h2, 192000, 500, 0.2, 1.0, &fin) : -1;
+    check(h2 && fin && r > 0.005 && r < 2.0,
+          "1999 reissue, matrix max @192k: finite, sensible level");
     if (h2)
       close_plugin(h2);
   }

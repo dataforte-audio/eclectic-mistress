@@ -6,10 +6,11 @@
  * modgui look the same. Everything is drawn in a fixed design
  * space of W x H units; callers scale the cairo context.
  *
- * The layout recalls the 1976 Electric Mistress V2: warm silver box,
- * three black knurled knobs in thin rings, big split-letter logo, black
- * footswitch field with rounded bottom corners. Names and branding are
- * our own.
+ * The layout is our own big-box take on the 1979 mains-powered unit:
+ * a wide warm-silver box, four black knurled knobs (RATE, RANGE,
+ * COLOR, VOLUME), a five-position MODEL selector with an engraved
+ * scale, the FLANGE / FILTER MATRIX slide, and a black footswitch field.
+ * Names and branding are our own.
  *
  * Copyright (C) 2026 Dataforte
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -25,7 +26,7 @@
 
 namespace em_art {
 
-constexpr double W = 345.0;
+constexpr double W = 380.0;
 constexpr double H = 440.0;
 
 // ---- palette ---------------------------------------------------------
@@ -35,45 +36,58 @@ constexpr RGB kBodyBottom { 0.745, 0.733, 0.690 };
 constexpr RGB kInk        { 0.07, 0.07, 0.07 };
 constexpr RGB kTeal       { 0.11, 0.61, 0.55 };
 constexpr RGB kPanel      { 0.075, 0.075, 0.075 };
+constexpr RGB kCream      { 0.78, 0.77, 0.73 };
 
 // ---- control layout --------------------------------------------------
-enum Kind { kKnob, kToggle, kFootswitch };
+enum Kind { kKnob, kSelector, kToggle, kFootswitch };
 
 struct Control {
     int    param;      // DPF parameter index
     Kind   kind;
     double x, y;       // centre
-    double r;          // hit radius (knobs, footswitch)
+    double r;          // hit radius (knobs, selectors, footswitch)
     double w, h;       // hit box (toggles), centred on x, y
     double min, max;
 };
 
 // parameter indices (mirrors DistrhoPluginInfo.h)
-enum { P_RATE, P_RANGE, P_COLOR, P_MIX, P_MATRIX, P_BYPASS, P_COUNT };
+enum { P_RATE, P_RANGE, P_COLOR, P_MIX, P_MATRIX, P_MODEL, P_VOLUME,
+       P_BYPASS, P_COUNT };
 
 // Positions are snapped so that every modgui element (centre minus half
 // its film box) lands on a whole CSS pixel (1.25 design units): browsers
 // place backgrounds at fractional offsets with sub-pixel blur otherwise.
 // tools/render_modgui.cpp refuses to generate fractional positions.
-constexpr double KNOB_Y = 80.0, RING_R = 37.0, KNOB_R = 26.0;
-constexpr double KX[3] = { 62.5, 172.5, 282.5 };
-constexpr double FOOT_X = 172.5, FOOT_Y = 356.25;
-constexpr double MIX_X = 282.5, MIX_Y = 351.25, MIX_R = 14.0;
-constexpr double LED_X = 172.5, LED_Y = 313.75;
-constexpr double SW_X = 172.5, SW_Y = 17.5;
+constexpr double KNOB_Y = 95.0, RING_R = 36.0, KNOB_R = 26.0;
+constexpr double KX[4] = { 62.5, 147.5, 232.5, 317.5 };
+constexpr double FOOT_X = 190.0, FOOT_Y = 360.0;
+constexpr double MIX_X = 330.0, MIX_Y = 355.0, MIX_R = 14.0;
+constexpr double MODEL_X = 55.0, MODEL_Y = 355.0, MODEL_R = 15.0;
+constexpr double MODEL_RING = 27.0;
+constexpr double LED_X = 190.0, LED_Y = 315.0;
+constexpr double SW_X = 190.0, SW_Y = 17.5;
+
+// short model names for the selector scale (the full names are the DPF
+// enumeration labels and the README table)
+constexpr const char* kModelShort[5] = { "76", "79", "81", "99", "M" };
+constexpr const char* kModelNames[5] = {
+    "1976 18 V", "1979 mains", "1981 9 V", "1999 reissue", "modern"
+};
 
 constexpr Control kControls[] = {
-    { P_RATE,   kKnob,       KX[0],  KNOB_Y, RING_R, 0, 0,   0, 10 },
-    { P_RANGE,  kKnob,       KX[1],  KNOB_Y, RING_R, 0, 0,   0, 10 },
-    { P_COLOR,  kKnob,       KX[2],  KNOB_Y, RING_R, 0, 0,   0, 10 },
-    { P_MIX,    kKnob,       MIX_X,  MIX_Y,  20.0,   0, 0,   0, 100 },
-    { P_MATRIX, kToggle,     SW_X,   SW_Y,   0,    170, 18,  0, 1 },
-    { P_BYPASS, kFootswitch, FOOT_X, FOOT_Y, 24.0,   0, 0,   0, 1 },
+    { P_RATE,   kKnob,       KX[0],   KNOB_Y, RING_R, 0, 0,   0, 10 },
+    { P_RANGE,  kKnob,       KX[1],   KNOB_Y, RING_R, 0, 0,   0, 10 },
+    { P_COLOR,  kKnob,       KX[2],   KNOB_Y, RING_R, 0, 0,   0, 10 },
+    { P_VOLUME, kKnob,       KX[3],   KNOB_Y, RING_R, 0, 0, -18, 12 },
+    { P_MIX,    kKnob,       MIX_X,   MIX_Y,  20.0,   0, 0,   0, 100 },
+    { P_MODEL,  kSelector,   MODEL_X, MODEL_Y, 22.0,  0, 0,   0, 4 },
+    { P_MATRIX, kToggle,     SW_X,    SW_Y,   0,    170, 18,  0, 1 },
+    { P_BYPASS, kFootswitch, FOOT_X,  FOOT_Y, 24.0,   0, 0,   0, 1 },
 };
 constexpr int kNumControls = sizeof(kControls) / sizeof(kControls[0]);
 
 struct State {
-    float value[P_COUNT] = { 1.0f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f };
+    float value[P_COUNT] = { 1.0f, 9.2f, 6.0f, 100.0f, 0.0f, 0.0f, 0.0f, 0.0f };
 };
 
 // ---- helpers ---------------------------------------------------------
@@ -168,7 +182,7 @@ inline void screw(cairo_t* cr, double x, double y, double r, bool dark = false)
     cairo_stroke(cr);
 }
 
-// Black knurled pointer knob (the V2's "curled" knobs), lit from top left.
+// Black knurled pointer knob (the vintage "curled" knobs), lit from top left.
 inline void black_knob(cairo_t* cr, double cx, double cy, double r, double norm)
 {
     const double a = knob_angle(norm);
@@ -371,8 +385,8 @@ inline void led(cairo_t* cr, double cx, double cy, bool lit)
 inline void logo(cairo_t* cr)
 {
     const char* lines[2] = { "eclectic", "mistress" };
-    const double base[2] = { 200.0, 256.0 };
-    const double width = 300.0, size = 72.0;
+    const double base[2] = { 205.0, 261.0 };
+    const double width = 330.0, size = 72.0;
     for (int l = 0; l < 2; ++l) {
         cairo_save(cr);
         cairo_select_font_face(cr, "DejaVu Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
@@ -414,10 +428,11 @@ inline void logo(cairo_t* cr)
 // ---- layers ----------------------------------------------------------
 enum Layer {
     kLayerBody     = 1 << 0,   // box, print, rings, panel, screws, footswitch
-    kLayerKnobs    = 1 << 1,   // RATE / RANGE / COLOR
+    kLayerKnobs    = 1 << 1,   // RATE / RANGE / COLOR / VOLUME
     kLayerMix      = 1 << 2,
     kLayerSwitch   = 1 << 3,   // FLANGE / FILTER MATRIX slide switch
     kLayerLed      = 1 << 4,
+    kLayerModel    = 1 << 5,   // MODEL selector knob
     kLayerAll      = 0xff
 };
 
@@ -427,6 +442,12 @@ inline double norm(const State& s, int p)
         if (c.param == p)
             return (s.value[p] - c.min) / (c.max - c.min);
     return 0.0;
+}
+
+inline int model_index(const State& s)
+{
+    int m = static_cast<int>(std::lround(s.value[P_MODEL]));
+    return m < 0 ? 0 : (m > 4 ? 4 : m);
 }
 
 inline void draw(cairo_t* cr, const State& s, unsigned layers = kLayerAll)
@@ -449,13 +470,13 @@ inline void draw(cairo_t* cr, const State& s, unsigned layers = kLayerAll)
 
         // jack / switch legends along the top edge
         text(cr, "OUT", 50, 21, 9.5, kInk);
-        text(cr, "IN", 295, 21, 9.5, kInk);
+        text(cr, "IN", 330, 21, 9.5, kInk);
         text(cr, "FLANGE", SW_X - 20, 21, 9.5, kInk, kRight);
         text(cr, "FILTER MATRIX", SW_X + 20, 21, 9.5, kInk, kLeft);
 
         // knob rings and legends
-        const char* names[3] = { "RATE", "RANGE", "COLOR" };
-        for (int i = 0; i < 3; ++i) {
+        const char* names[4] = { "RATE", "RANGE", "COLOR", "VOLUME" };
+        for (int i = 0; i < 4; ++i) {
             cairo_new_path(cr);
             cairo_arc(cr, KX[i], KNOB_Y, RING_R, 0, 2 * M_PI);
             set(cr, kInk);
@@ -463,18 +484,21 @@ inline void draw(cairo_t* cr, const State& s, unsigned layers = kLayerAll)
             cairo_stroke(cr);
             text(cr, names[i], KX[i], KNOB_Y + RING_R + 14, 10.5, kInk);
         }
+        // the modern mode reuses COLOR and MIX; print their second meaning
+        text(cr, "FLANGE DEPTH", KX[2], KNOB_Y + RING_R + 25, 7.5, kInk);
+        text(cr, "dB", KX[3], KNOB_Y + RING_R + 25, 8.0, kInk);
 
-        screw(cr, 21, 146, 4.5);
-        screw(cr, W - 21, 146, 4.5);
+        screw(cr, 21, 150, 4.5);
+        screw(cr, W - 21, 150, 4.5);
 
         logo(cr);
         text(cr, "FLANGER/FILTER MATRIX", W / 2, 288, 21, kInk, kCenter, true,
-             "DejaVu Sans Condensed", 0.0, 282.0);
+             "DejaVu Sans Condensed", 0.0, 310.0);
 
         // black field with rounded bottom corners
         cairo_new_path(cr);
-        rounded_rect(cr, 19, 298, W - 38, 112, 2, 2, 26, 26);
-        cairo_pattern_t* pg = cairo_pattern_create_linear(0, 298, 0, 410);
+        rounded_rect(cr, 19, 298, W - 38, 114, 2, 2, 26, 26);
+        cairo_pattern_t* pg = cairo_pattern_create_linear(0, 298, 0, 412);
         cairo_pattern_add_color_stop_rgb(pg, 0, 0.10, 0.10, 0.10);
         cairo_pattern_add_color_stop_rgb(pg, 1, kPanel.r, kPanel.g, kPanel.b);
         cairo_set_source(cr, pg);
@@ -485,7 +509,30 @@ inline void draw(cairo_t* cr, const State& s, unsigned layers = kLayerAll)
         screw(cr, W - 32, 322, 4.0, true);
 
         footswitch(cr, FOOT_X, FOOT_Y);
-        text(cr, "MIX", MIX_X, MIX_Y + MIX_R + 15, 9.0, { 0.75, 0.75, 0.72 });
+        text(cr, "MIX", MIX_X, MIX_Y + MIX_R + 15, 9.0, kCream);
+        text(cr, "CHORUS DEPTH", MIX_X, MIX_Y + MIX_R + 25, 7.0, kCream);
+
+        // MODEL selector: a five-position engraved scale around the knob
+        text(cr, "MODEL", MODEL_X, MODEL_Y - MODEL_RING - 14, 8.0, kCream);
+        cairo_new_path(cr);
+        cairo_arc(cr, MODEL_X, MODEL_Y, MODEL_RING - 4, 0, 2 * M_PI);
+        cairo_set_source_rgba(cr, kCream.r, kCream.g, kCream.b, 0.35);
+        cairo_set_line_width(cr, 0.8);
+        cairo_stroke(cr);
+        for (int i = 0; i < 5; ++i) {
+            const double a = knob_angle(i / 4.0);
+            const double tx = MODEL_X + (MODEL_RING - 8) * cos(a);
+            const double ty = MODEL_Y + (MODEL_RING - 8) * sin(a);
+            const double ux = MODEL_X + (MODEL_RING - 3) * cos(a);
+            const double uy = MODEL_Y + (MODEL_RING - 3) * sin(a);
+            cairo_move_to(cr, tx, ty);
+            cairo_line_to(cr, ux, uy);
+            cairo_set_source_rgba(cr, kCream.r, kCream.g, kCream.b, 0.55);
+            cairo_stroke(cr);
+            const double lx = MODEL_X + MODEL_RING * cos(a);
+            const double ly = MODEL_Y + MODEL_RING * sin(a) + 3.0;
+            text(cr, kModelShort[i], lx, ly, 8.0, kCream);
+        }
 
         // maker line: Bitcount Grid Double wordmark baked by tools/gen_brand.py,
         // so the cairo UI and the modgui match without the font installed
@@ -493,15 +540,20 @@ inline void draw(cairo_t* cr, const State& s, unsigned layers = kLayerAll)
         em_brand::draw(cr, W / 2, 431, 21.0);
     }
 
-    if (layers & kLayerKnobs)
+    if (layers & kLayerKnobs) {
         for (int i = 0; i < 3; ++i)
             black_knob(cr, KX[i], KNOB_Y, KNOB_R, norm(s, P_RATE + i));
+        black_knob(cr, KX[3], KNOB_Y, KNOB_R, norm(s, P_VOLUME));
+    }
 
     if (layers & kLayerMix)
         chrome_knob(cr, MIX_X, MIX_Y, MIX_R, norm(s, P_MIX));
 
     if (layers & kLayerSwitch)
         slide_switch(cr, SW_X, SW_Y, s.value[P_MATRIX] > 0.5f ? 1 : 0);
+
+    if (layers & kLayerModel)
+        black_knob(cr, MODEL_X, MODEL_Y, MODEL_R, norm(s, P_MODEL));
 
     if (layers & kLayerLed)
         led(cr, LED_X, LED_Y, s.value[P_BYPASS] < 0.5f);

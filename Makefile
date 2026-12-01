@@ -123,41 +123,44 @@ test: ttl
 	build/em_test $(CURDIR)/$(BUNDLE)/$(PLUG)_dsp.so
 
 # Drives the real UI under Xvfb with XTest: host->UI values, knob drags,
-# wheel, double-click reset, switch and footswitch clicks, resizing.
-# Ports: rate 2, range 3, color 4, mix 5, matrix 6, lv2_enabled 7.
+# wheel, double-click reset, model selector, switch and footswitch clicks,
+# resizing. Ports: rate 2, range 3, color 4, mix 5, matrix 6, model 7,
+# volume 8, lv2_enabled 9.
 UI_SHOTS ?= build/ui-shots
 test-ui: ttl
 	mkdir -p build $(UI_SHOTS)
 	$(CC) -O2 -o build/ui_test tests/ui_test.c -ldl -lm -lX11 -lXtst
-	xvfb-run -a -s "-screen 0 1400x1400x24" build/ui_test \
+	xvfb-run -a -s "-screen 0 1600x1600x24" build/ui_test \
 	  $(CURDIR)/$(BUNDLE)/$(PLUG)_ui.so http://dataforte.net/plugins/$(PLUG) \
-	  $(CURDIR)/$(BUNDLE)/ 345x440 portmap:lv2_enabled=7 \
-	  size:345x440 shot:$(UI_SHOTS)/default.png \
-	  set:2=5 set:6=1 set:7=0 shot:$(UI_SHOTS)/host-values.png \
-	  drag:62.5,80,-50 expect:2\>7 \
-	  wheel:282.5,80,5 expect:4\>6.5 \
-	  drag:172.5,80,60 expect:3\<7 dclick:172.5,80 expect:3=9.2 \
-	  click:172.5,17.5 expect:6=0 \
-	  click:172.5,356.25 expect:7=1 \
-	  resize:690x880 size:690x880 shot:$(UI_SHOTS)/690x880.png \
-	  drag:282.5,351.25,50 expect:5\<80 \
+	  $(CURDIR)/$(BUNDLE)/ 380x440 portmap:lv2_enabled=9 \
+	  size:380x440 shot:$(UI_SHOTS)/default.png \
+	  set:2=5 set:6=1 set:9=0 shot:$(UI_SHOTS)/host-values.png \
+	  drag:62.5,95,-50 expect:2\>7 \
+	  wheel:232.5,95,5 expect:4\>6.5 \
+	  drag:147.5,95,60 expect:3\<7 dclick:147.5,95 expect:3=9.2 \
+	  click:190,17.5 expect:6=0 \
+	  click:55,355 expect:7=1 \
+	  click:190,360 expect:9=1 \
+	  resize:760x880 size:760x880 shot:$(UI_SHOTS)/760x880.png \
+	  drag:330,355,50 expect:5\<80 \
 	  resize:500x300 shot:$(UI_SHOTS)/500x300-letterbox.png \
-	  click:172.5,356 expect:7=0
+	  click:190,360 expect:9=0
 
 # CLAP: load through the factory, activate, process, list parameters
 test-clap: ttl
 	mkdir -p build
 	$(CC) -O2 -std=c11 -Idpf/distrho/src -o build/clap_check tests/clap_check.c -ldl -lm
-	build/clap_check bin/$(PLUG).clap net.dataforte.$(PLUG) 6
+	build/clap_check bin/$(PLUG).clap net.dataforte.$(PLUG) 8
 
 test-all: test test-clap test-ui test-modgui
 
 # Renders the modgui in headless Chrome at the default values and checks
 # every control against the cairo artwork (needs google-chrome + PIL).
 test-modgui: build/render_modgui
-	build/render_modgui --preview build/modgui-ref.png 1.6 1.0 9.2 6.0 100 0 0 > /dev/null
+	build/render_modgui --preview build/modgui-ref.png 1.6 1.0 9.2 6.0 100 0 0 0 0 > /dev/null
 	python3 tests/modgui_check.py modgui build build/modgui-ref.png \
-	  rate=1.0:0:10 range=9.2:0:10 color=6.0:0:10 mix=100:0:100 matrix=0:0:1 led=on
+	  rate=1.0:0:10 range=9.2:0:10 color=6.0:0:10 mix=100:0:100 \
+	  matrix=0:0:1 model=0:0:4 volume=0:-18:12 led=on
 
 clean:
 	$(MAKE) -C plugins/EclecticMistress clean
