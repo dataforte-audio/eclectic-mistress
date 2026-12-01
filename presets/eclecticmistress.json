@@ -1,5 +1,5 @@
 {
-  "$comment": "Source of truth for the Eclectic Mistress presets. Edit this file and run 'make presets' to regenerate plugins/EclecticMistress/Presets.hpp (DPF programs, exported to LV2 presets.ttl and to VST3/CLAP). The parameter order below must match the Parameters enum in DistrhoPluginInfo.h (rate, range, color, mix, matrix, model, volume); program 0 must equal 'defaults'.",
+  "$comment": "Source of truth for the Eclectic Mistress presets. Edit this file and run 'make presets' to regenerate plugins/EclecticMistress/Presets.hpp (DPF programs, exported to LV2 presets.ttl and to VST3/CLAP). The parameter order below must match the Parameters enum in DistrhoPluginInfo.h (rate, range, color, mix, matrix, model, volume, stereo); program 0 must equal 'defaults'.",
   "parameters": [
     "rate",
     "range",
