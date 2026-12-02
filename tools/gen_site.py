@@ -18,11 +18,11 @@ Usage:
     python3 tools/gen_site.py --check   # verify site/ is current
 """
 
+import hashlib
 import json
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +31,17 @@ IMAGES = SITE / "images"
 RENDER = ROOT / "build" / "render_modgui"
 PRESETS_SRC = ROOT / "presets" / "eclecticmistress.json"
 PRESETS_OUT = SITE / "presets.json"
+STAMP = SITE / ".render-stamp"
+
+# Everything the committed images are a function of. Hashing the inputs is
+# platform-independent: comparing rendered pixels across cairo/freetype
+# versions produces false failures, and comparing bytes is worse.
+INPUTS = [
+    Path("plugins/EclecticMistress/Artwork.hpp"),
+    Path("tools/render_modgui.cpp"),
+    Path("presets/eclecticmistress.json"),
+    Path("tools/gen_site.py"),
+]
 
 HERO_SCALE = 1.5
 PRESET_SCALE = 1.0
@@ -45,6 +56,15 @@ def render(out: Path, scale: float, values: list[float]) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     cmd = [str(RENDER), "--preview", str(out), f"{scale:g}", *[f"{v:g}" for v in values]]
     subprocess.run(cmd, check=True, cwd=ROOT)
+
+
+def input_digest() -> str:
+    digest = hashlib.sha256()
+    for rel in INPUTS:
+        digest.update(rel.as_posix().encode())
+        digest.update((ROOT / rel).read_bytes())
+    digest.update(f"{HERO_SCALE:g}/{PRESET_SCALE:g}".encode())
+    return digest.hexdigest()[:16]
 
 
 def build(dest: Path) -> list[Path]:
@@ -88,64 +108,44 @@ def build(dest: Path) -> list[Path]:
     presets_json = dest / "presets.json"
     presets_json.write_text(json.dumps(table, indent=2) + "\n")
     written.append(presets_json)
+
+    stamp = dest / ".render-stamp"
+    stamp.write_text(f"{input_digest()}\n")
+    written.append(stamp)
     return written
 
 
-def images_match(a: Path, b: Path, tolerance: float = 0.4) -> bool:
-    """Compare two renders.
+def check() -> int:
+    """Fail when the committed fragment no longer matches its inputs."""
+    problems = []
 
-    Byte equality is too strict: cairo and freetype rasterise slightly
-    differently across distributions, so a correct render can have different
-    bytes. Compare decoded pixels with a small mean-difference tolerance
-    instead — moving a knob changes far more than antialiasing does.
-    """
-    if a.read_bytes() == b.read_bytes():
-        return True
-    try:
-        from PIL import Image, ImageChops, ImageStat
-    except ImportError:
-        return False
-    with Image.open(a) as ia, Image.open(b) as ib:
-        if ia.size != ib.size:
-            return False
-        diff = ImageChops.difference(ia.convert("RGB"), ib.convert("RGB"))
-        mean = sum(ImageStat.Stat(diff).mean) / 3.0
-        return mean <= tolerance
+    committed = STAMP.read_text().strip() if STAMP.exists() else None
+    if committed != input_digest():
+        problems.append(f"site/.render-stamp is {committed or 'missing'}, inputs are now {input_digest()}")
+
+    if not PRESETS_OUT.exists():
+        problems.append(f"{PRESETS_OUT.relative_to(ROOT)} is missing")
+
+    if problems:
+        print("site/ is out of date — run `make site` and commit:")
+        for problem in problems:
+            print(f"  {problem}")
+        return 1
+
+    print(f"site/ is up to date ({input_digest()})")
+    return 0
 
 
 def main() -> int:
+    if "--check" in sys.argv[1:]:
+        return check()
+
     if not RENDER.exists():
         sys.exit(f"{RENDER} is missing — run `make build/render_modgui` first")
 
-    check = "--check" in sys.argv[1:]
-
-    if not check:
-        IMAGES.mkdir(parents=True, exist_ok=True)
-        build(SITE)
-        print(f"wrote {PRESETS_OUT.relative_to(ROOT)} and {len(list(IMAGES.glob('*.png')))} images")
-        return 0
-
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        build(tmp_path)
-        stale = []
-        for generated in sorted(tmp_path.rglob("*")):
-            if not generated.is_file():
-                continue
-            committed = SITE / generated.relative_to(tmp_path)
-            if not committed.exists():
-                stale.append(f"{committed.relative_to(ROOT)} (missing)")
-            elif generated.suffix == ".png":
-                if not images_match(committed, generated):
-                    stale.append(f"{committed.relative_to(ROOT)} (differs)")
-            elif committed.read_bytes() != generated.read_bytes():
-                stale.append(f"{committed.relative_to(ROOT)} (differs)")
-        if stale:
-            print("site/ is out of date — run `make site` and commit:")
-            for path in stale:
-                print(f"  {path}")
-            return 1
-    print("site/ is up to date")
+    IMAGES.mkdir(parents=True, exist_ok=True)
+    build(SITE)
+    print(f"wrote {PRESETS_OUT.relative_to(ROOT)} and {len(list(IMAGES.glob('*.png')))} images")
     return 0
 
 

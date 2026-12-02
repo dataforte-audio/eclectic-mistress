@@ -110,7 +110,8 @@ modgui: build/render_modgui
 site: build/render_modgui
 	python3 tools/gen_site.py
 
-site-check: build/render_modgui
+# No renderer needed: compares the committed fragment's input digest.
+site-check:
 	python3 tools/gen_site.py --check
 
 # README image: the pedal at its default settings, 1.5x the design size
