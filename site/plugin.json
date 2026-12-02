@@ -1,0 +1,41 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dataforte-audio/site-spec/v1/plugin.schema.json",
+  "schema_version": 1,
+  "id": "eclecticmistress",
+  "name": "Eclectic Mistress",
+  "tagline": "The 1976 bucket-brigade flanger, solved from the V2 schematic",
+  "status": "stable",
+  "categories": ["modulation"],
+  "tags": ["flanger", "bbd", "gilmour", "summers"],
+  "features": [
+    "Resonant comb fed back through the COLOR pot, as in the V2",
+    "Triangle LFO 0.067–8 Hz with an exponential RATE control",
+    "MATRIX switch: swept flanger or fixed filter matrix",
+    "Four traced versions plus a modern mode, one plugin",
+    "LV2 with modgui, VST3, CLAP and a standalone JACK app"
+  ],
+  "based_on": {
+    "circuit": "Electric Mistress V2",
+    "year": 1976,
+    "maker": "Electro-Harmonix",
+    "note": "Models the 18 V V1–V5 family and adds an original modern mode; the swept-comb behaviour is what made it David Gilmour's and Andy Summers' flanger."
+  },
+  "hero": "images/hero.png",
+  "hero_alt": "Eclectic Mistress at its default settings",
+  "gallery": [],
+  "demos": [],
+  "presets_file": "presets.json",
+  "attribution": [
+    {
+      "name": "DPF",
+      "license": "GPL-2.0-or-later",
+      "url": "https://github.com/DISTRHO/DPF"
+    },
+    {
+      "name": "Faust",
+      "license": "GPL-2.0-or-later",
+      "url": "https://faust.grame.fr"
+    }
+  ],
+  "links": {}
+}

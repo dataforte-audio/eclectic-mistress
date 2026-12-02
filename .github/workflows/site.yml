@@ -1,0 +1,28 @@
+name: site
+
+# Validates the website fragment in site/ and verifies that the committed
+# images still match the artwork (make site-check). A push that changes the
+# page, the presets or the artwork must keep them in sync.
+on:
+  push:
+    paths:
+      - 'site/**'
+      - 'presets/**'
+      - 'plugins/EclecticMistress/Artwork.hpp'
+      - 'tools/render_modgui.cpp'
+      - 'tools/gen_site.py'
+      - 'Makefile'
+      - '.github/workflows/site.yml'
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'presets/**'
+      - 'plugins/EclecticMistress/Artwork.hpp'
+      - 'tools/render_modgui.cpp'
+      - 'tools/gen_site.py'
+      - 'Makefile'
+  workflow_dispatch:
+
+jobs:
+  validate:
+    uses: dataforte-audio/site-spec/.github/workflows/validate-site.yml@v1

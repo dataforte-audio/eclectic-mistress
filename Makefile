@@ -18,6 +18,8 @@
 #   make dsp           regenerate src/eclecticmistress.cc from the .dsp
 #   make brand         regenerate plugins/EclecticMistress/BrandPath.hpp (needs fontTools)
 #   make presets       regenerate plugins/EclecticMistress/Presets.hpp from presets/*.json
+#   make site          regenerate site/ (website fragment: images + preset table)
+#   make site-check    verify site/ is current (CI)
 #   make screenshot    re-render screenshot.png (README image) from the artwork
 #   make modgui        re-render the modgui images from the artwork
 #   make clean
@@ -50,7 +52,7 @@ DSP2CC  ?= /home/tst/Fun/guitarix/trunk/tools/dsp2cc
 
 TTL_GEN := dpf/utils/lv2_ttl_generator
 
-.PHONY: screenshot all plugin ttl dsp brand presets modgui install install-all test test-clap test-ui test-modgui test-all clean distclean
+.PHONY: screenshot all plugin ttl dsp brand presets site site-check modgui install install-all test test-clap test-ui test-modgui test-all clean distclean
 
 all: ttl
 
@@ -102,6 +104,14 @@ build/render_modgui: tools/render_modgui.cpp plugins/EclecticMistress/Artwork.hp
 
 modgui: build/render_modgui
 	build/render_modgui modgui
+
+# Website fragment: hero + one image per preset, rendered from the same
+# artwork, plus site/presets.json. Checked in; `make site-check` verifies it.
+site: build/render_modgui
+	python3 tools/gen_site.py
+
+site-check: build/render_modgui
+	python3 tools/gen_site.py --check
 
 # README image: the pedal at its default settings, 1.5x the design size
 screenshot: build/render_modgui
