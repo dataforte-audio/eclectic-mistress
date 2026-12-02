@@ -2,16 +2,15 @@
   {
     "name": "Gilmour - The Wall tour 1980-81 (Comfortably Numb, Run Like Hell)",
     "values": {
-      "rate": 1.0,
+      "rate": 1,
       "range": 9.2,
-      "color": 6.0,
-      "mix": 100.0,
-      "matrix": 0.0,
-      "model": 0.0,
-      "volume": 0.0,
-      "stereo": 0.0
+      "color": 6,
+      "mix": 100,
+      "matrix": 0,
+      "model": 0,
+      "volume": 0,
+      "stereo": 0
     },
-    "image": "images/preset-gilmour-the-wall-tour-1980-81-comfortably-numb-run-like-hell.png",
     "artist": "David Gilmour",
     "song": "Comfortably Numb, Run Like Hell",
     "source": "Metzger's V2/V5 setting diagrams (gilmourish.com song credits)"
@@ -21,14 +20,13 @@
     "values": {
       "rate": 0.3,
       "range": 9.2,
-      "color": 6.0,
-      "mix": 100.0,
-      "matrix": 0.0,
-      "model": 0.0,
-      "volume": 0.0,
-      "stereo": 0.0
+      "color": 6,
+      "mix": 100,
+      "matrix": 0,
+      "model": 0,
+      "volume": 0,
+      "stereo": 0
     },
-    "image": "images/preset-gilmour-animals-tour-1977-dogs-pigs.png",
     "artist": "David Gilmour",
     "song": "Dogs, Pigs",
     "source": "Metzger's V2/V5 setting diagrams (gilmourish.com song credits)"
@@ -37,15 +35,14 @@
     "name": "Andy Summers - De Do Do Do, De Da Da Da / Driven to Tears",
     "values": {
       "rate": 1.6,
-      "range": 1.0,
-      "color": 7.0,
-      "mix": 100.0,
-      "matrix": 0.0,
-      "model": 0.0,
-      "volume": 0.0,
-      "stereo": 0.0
+      "range": 1,
+      "color": 7,
+      "mix": 100,
+      "matrix": 0,
+      "model": 0,
+      "volume": 0,
+      "stereo": 0
     },
-    "image": "images/preset-andy-summers-de-do-do-do-de-da-da-da-driven-to-tears.png",
     "artist": "Andy Summers",
     "song": "De Do Do Do, De Da Da Da, Driven to Tears",
     "source": "Metzger's setting diagrams"
@@ -54,150 +51,140 @@
     "name": "Rotating speaker (Leslie simulation)",
     "values": {
       "rate": 9.6,
-      "range": 2.0,
+      "range": 2,
       "color": 4.2,
-      "mix": 100.0,
-      "matrix": 0.0,
-      "model": 0.0,
-      "volume": 0.0,
-      "stereo": 0.0
+      "mix": 100,
+      "matrix": 0,
+      "model": 0,
+      "volume": 0,
+      "stereo": 0
     },
-    "image": "images/preset-rotating-speaker-leslie-simulation.png",
     "source": "EHX manual: rate near maximum, range near minimum, color about half-way"
   },
   {
     "name": "1979 mains - rotating speaker (EHX manual)",
     "values": {
       "rate": 9.6,
-      "range": 2.0,
+      "range": 2,
       "color": 4.2,
-      "mix": 100.0,
-      "matrix": 0.0,
-      "model": 1.0,
-      "volume": 0.0,
-      "stereo": 0.0
+      "mix": 100,
+      "matrix": 0,
+      "model": 1,
+      "volume": 0,
+      "stereo": 0
     },
-    "image": "images/preset-1979-mains-rotating-speaker-ehx-manual.png",
     "source": "EHX Deluxe Electric Mistress manual: rate near maximum, range near minimum, color about half-way"
   },
   {
     "name": "1979 mains - COLOR at maximum (edge of oscillation)",
     "values": {
-      "rate": 1.0,
+      "rate": 1,
       "range": 9.2,
-      "color": 10.0,
-      "mix": 100.0,
-      "matrix": 0.0,
-      "model": 1.0,
-      "volume": -6.0,
-      "stereo": 0.0
+      "color": 10,
+      "mix": 100,
+      "matrix": 0,
+      "model": 1,
+      "volume": -6,
+      "stereo": 0
     },
-    "image": "images/preset-1979-mains-color-at-maximum-edge-of-oscillation.png",
     "source": "EHX manual: COLOR at maximum can self-oscillate; house demonstration setting"
   },
   {
     "name": "1981 9 V - slow sweep, long range",
     "values": {
       "rate": 0.8,
-      "range": 9.0,
-      "color": 6.0,
-      "mix": 100.0,
-      "matrix": 0.0,
-      "model": 2.0,
-      "volume": 3.0,
-      "stereo": 0.0
+      "range": 9,
+      "color": 6,
+      "mix": 100,
+      "matrix": 0,
+      "model": 2,
+      "volume": 3,
+      "stereo": 0
     },
-    "image": "images/preset-1981-9-v-slow-sweep-long-range.png",
     "source": "House setting over the V6's measured delay/LFO ranges"
   },
   {
     "name": "1999 reissue - slow deep sweep",
     "values": {
       "rate": 0.6,
-      "range": 9.0,
-      "color": 7.0,
-      "mix": 100.0,
-      "matrix": 0.0,
-      "model": 3.0,
-      "volume": 2.0,
-      "stereo": 0.0
+      "range": 9,
+      "color": 7,
+      "mix": 100,
+      "matrix": 0,
+      "model": 3,
+      "volume": 2,
+      "stereo": 0
     },
-    "image": "images/preset-1999-reissue-slow-deep-sweep.png",
     "source": "House setting over the reissue's measured delay/LFO ranges"
   },
   {
     "name": "Modern - chorus only",
     "values": {
-      "rate": 4.0,
-      "range": 2.0,
-      "color": 0.0,
-      "mix": 60.0,
-      "matrix": 0.0,
-      "model": 4.0,
-      "volume": 0.0,
-      "stereo": 0.0
+      "rate": 4,
+      "range": 2,
+      "color": 0,
+      "mix": 60,
+      "matrix": 0,
+      "model": 4,
+      "volume": 0,
+      "stereo": 0
     },
-    "image": "images/preset-modern-chorus-only.png",
     "source": "Original modern mode (flanger depth 0, chorus depth 60)"
   },
   {
     "name": "Modern - flange + chorus",
     "values": {
-      "rate": 4.0,
-      "range": 5.0,
-      "color": 6.0,
-      "mix": 40.0,
-      "matrix": 0.0,
-      "model": 4.0,
-      "volume": 0.0,
-      "stereo": 0.0
+      "rate": 4,
+      "range": 5,
+      "color": 6,
+      "mix": 40,
+      "matrix": 0,
+      "model": 4,
+      "volume": 0,
+      "stereo": 0
     },
-    "image": "images/preset-modern-flange-chorus.png",
     "source": "Original modern mode (flange depth 6, chorus depth 40)"
   },
   {
     "name": "Modern - static filter matrix",
     "values": {
       "rate": 1.5,
-      "range": 5.0,
-      "color": 7.0,
-      "mix": 0.0,
-      "matrix": 0.0,
-      "model": 4.0,
-      "volume": 0.0,
-      "stereo": 0.0
+      "range": 5,
+      "color": 7,
+      "mix": 0,
+      "matrix": 0,
+      "model": 4,
+      "volume": 0,
+      "stereo": 0
     },
-    "image": "images/preset-modern-static-filter-matrix.png",
     "source": "Original modern mode: RATE below 3 freezes the LFO and sets the delay"
   },
   {
     "name": "1979 mains - split outputs (flanged / direct)",
     "values": {
-      "rate": 1.0,
+      "rate": 1,
       "range": 9.2,
-      "color": 6.0,
-      "mix": 100.0,
-      "matrix": 0.0,
-      "model": 1.0,
-      "volume": 0.0,
-      "stereo": 1.0
+      "color": 6,
+      "mix": 100,
+      "matrix": 0,
+      "model": 1,
+      "volume": 0,
+      "stereo": 1
     },
-    "image": "images/preset-1979-mains-split-outputs-flanged-direct.png",
     "source": "1979 unit's flanged and direct outputs (the direct out is the raw input, 180 degrees out of phase); house setting"
   },
   {
     "name": "Modern - wide chorus",
     "values": {
-      "rate": 4.0,
-      "range": 2.0,
-      "color": 0.0,
-      "mix": 60.0,
-      "matrix": 0.0,
-      "model": 4.0,
-      "volume": 0.0,
-      "stereo": 2.0
+      "rate": 4,
+      "range": 2,
+      "color": 0,
+      "mix": 60,
+      "matrix": 0,
+      "model": 4,
+      "volume": 0,
+      "stereo": 2
     },
-    "image": "images/preset-modern-wide-chorus.png",
     "source": "Original modern mode: chorus only, WIDE matrix"
   }
 ]
